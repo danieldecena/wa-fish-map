@@ -56,10 +56,19 @@ test('a fresh lower rating beats a stale higher one', () => {
 });
 
 test('when everything is stale the best rating still shows', () => {
-  const v = R.viewOf(site('columbia'), null, '2026-11-30');
+  const v = R.viewOf(site('columbia'), null, '2026-10-30'); // the Oct 11 report is 19 days old
   assert.equal(v.r, 'prime');
   assert.equal(v.k, 'Coho Salmon');
   assert.equal(v.fresh, false);
+});
+
+test('a dated report older than 21 days stops colouring the pin; day 21 still counts', () => {
+  assert.equal(R.LAPSE_DAYS, 21);
+  assert.equal(R.viewOf(site('columbia'), 'Coho Salmon', '2026-11-01').r, 'prime'); // 21 days
+  const v = R.viewOf(site('columbia'), 'Coho Salmon', '2026-11-02'); // 22 days
+  assert.equal(v.r, 'unrated');
+  assert.equal(v.k, null);
+  assert.equal(R.lapsed(null, '2026-11-30'), false); // undated is not "old"
 });
 
 test('release-only still loses to a retainable species even if the release one is fresher', () => {

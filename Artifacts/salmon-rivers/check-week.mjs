@@ -243,7 +243,9 @@ for (const scheme of ['light', 'dark']) {
   }
 }
 // A report site beyond geo.js (spec 2026-10-26-puget-river-reports): served by intercepting reports.js, so the real data stays unchanged.
-const FIXTURE = "\nif (typeof window !== 'undefined') window.Reports.SITES.push({ id: 'fx-skagit', name: 'Skagit River', sub: 'Fixture', hl: true, tap: 'skagit-river', ll: [48.42, -122.33], added: '2026-10-25', reports: { 'Coho Salmon': { r: 'good', asOf: '2026-10-24', d: 'Fixture.', src: { label: 'Fixture', url: 'https://example.org/r' } } } });\n";
+// Its report is dated two days before --today, so it never lapses (a report over 21 days old no longer colours a pin).
+const fxDay = new Date(Date.parse(today + 'T00:00:00Z') - 2 * 86400000).toISOString().slice(0, 10);
+const FIXTURE = ("\nif (typeof window !== 'undefined') window.Reports.SITES.push({ id: 'fx-skagit', name: 'Skagit River', sub: 'Fixture', hl: true, tap: 'skagit-river', ll: [48.42, -122.33], added: '2026-10-25', reports: { 'Coho Salmon': { r: 'good', asOf: '2026-10-24', d: 'Fixture.', src: { label: 'Fixture', url: 'https://example.org/r' } } } });\n").replace("asOf: '2026-10-24'", "asOf: '" + fxDay + "'");
 for (const [w, h] of [[390, 844], [1280, 800]]) {
   const fctx = await browser.newContext({ viewport: { width: w, height: h } });
   const fp = await fctx.newPage(); const ferr = [];

@@ -95,3 +95,15 @@ test('river-rules.js is a page file with no network call, and is listed in artif
   assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\bimport\s*\(/.test(text));
   assert.ok(JSON.parse(fs.readFileSync(here('artifact.json'), 'utf8')).files.includes('river-rules.js'));
 });
+
+// A river row ends on a date and the page then drops it, so the river quietly shows nothing. Fail while there is still time to
+// re-read the pamphlet: any row that has ended, or ends within WARN_DAYS of today. Set RULES_TODAY=YYYY-MM-DD to run it for another day.
+test('no river rule row has ended or is about to end (re-read the pamphlet and WDFW emergency list)', () => {
+  const WARN_DAYS = 14;
+  const today = process.env.RULES_TODAY || new Date().toISOString().slice(0, 10);
+  assert.ok(realDay(today), 'RULES_TODAY must be YYYY-MM-DD');
+  const day = s => Date.parse(s + 'T00:00:00Z') / 86400000;
+  const due = RR.ROWS.filter(r => day(r.through) - day(today) < WARN_DAYS)
+    .map(r => `${r.id} / ${r.species}: through ${r.through} (${day(r.through) - day(today)} days from ${today})`);
+  assert.deepEqual(due, [], 'river rules need a re-read:\n  ' + due.join('\n  '));
+});

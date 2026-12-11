@@ -7,6 +7,7 @@
   var RANK = { prime: 3, good: 2, fair: 1, slow: 0, unrated: -1 };
   var LABEL = { prime: 'Excellent', good: 'Good', fair: 'Fair', slow: 'Slow', unrated: 'No report' };
   var STALE_DAYS = 7;
+  var LAPSE_DAYS = 21; /* past this a report no longer colours a pin: the same 21 days a new entry may be old on the day it is added */
   /* Display order of every species with at least one report. Each is an exact species name from the app's species list. */
   var SPECIES = ['Coho Salmon', 'Chinook Salmon', 'Fall Chinook'];
   var DAY = 86400000;
@@ -72,6 +73,10 @@
     if (a === null) return 'undated';
     return a <= STALE_DAYS ? 'fresh' : 'stale';
   }
+  function lapsed(asOf, today) {
+    var a = ageDays(asOf, today);
+    return a !== null && a > LAPSE_DAYS;
+  }
   function formatDay(iso) {
     var d = new Date(parseDay(iso));
     return MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate();
@@ -98,6 +103,7 @@
     (species === null ? SPECIES : [species]).forEach(function (k) {
       var sp = have[k];
       if (!sp) return;
+      if (lapsed(sp.asOf, today)) return;
       var c = { r: sp.r, release: !!sp.release, k: k, asOf: sp.asOf === undefined ? null : sp.asOf, fresh: freshness(sp.asOf, today) === 'fresh' };
       if (better(c, best)) best = c;
     });
@@ -159,7 +165,7 @@
   }
 
   return {
-    SITES: SITES, RANK: RANK, LABEL: LABEL, STALE_DAYS: STALE_DAYS, SPECIES: SPECIES,
+    SITES: SITES, RANK: RANK, LABEL: LABEL, STALE_DAYS: STALE_DAYS, LAPSE_DAYS: LAPSE_DAYS, lapsed: lapsed, SPECIES: SPECIES,
     viewOf: viewOf, freshness: freshness, ageDays: ageDays, formatDay: formatDay, describeAge: describeAge,
     latestReport: latestReport, staleNotice: staleNotice, rankSites: rankSites, ratingWord: ratingWord, pinLabel: pinLabel,
     reportRows: reportRows, missingNote: missingNote, homeBox: homeBox, regionName: regionName
