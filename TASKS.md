@@ -7,7 +7,9 @@
 - [x] River rules: Skagit and Wind River re-read Nov 14
 - [x] River rules: Skagit after Nov 15, no season listed
 - [x] River rules: re-read Columbia, Drano, Kalama (lapsed) Nov 17
-- [ ] River rules: re-read every report river before Dec 31, when most rows end
+- [x] River rules: re-read every report river before Dec 31 (Dec 11, for Jan 1)
+- [ ] [you] Merge the Dec 11 river rules PR and say when to publish river-rules.js
+- [ ] River rules: re-read before Mar 15, 2027 (Wind and Drano winter rows end); add the Apr 1 rules
 
 #### Design critique 2026-10-26
 

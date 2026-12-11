@@ -128,7 +128,7 @@
 
 ## Next Up
 
-- River rules: most rows on the report rivers end Dec 31. Re-read them from the pamphlet before then.
+- River rules: re-read Dec 11 for Jan 1 (PR open, not yet published). Next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
 - Water focus for lakes needs lake outlines (NHD or WDFW) before any work starts.
 
 Everything else open lives in `TASKS.md`; run `~/bin/tasks-box.sh` for the
@@ -136,9 +136,14 @@ current counts rather than trusting a number written here.
 
 ## Decision log
 
+### 2026-12-11 (river rules re-read for Jan 1, all nine waters)
+- Re-read every report water's pamphlet page (all still dated Oct 5) and WDFW's emergency list, because most rows ended Dec 31 (`docs/research/2026-12-11-river-rules.md`). Added the salmon rules in force from Jan 1 to Mar 31, 2027: Lower Columbia hatchery Chinook only below the I-5 Bridge (Jan to Feb and March limits), release all salmon I-5 to Bonneville, Sand Island closed to Apr 30; Cowlitz and Kalama Jan 1 to July 31 limits; Lewis Jan 1 to Apr 30; Drano Jan 1 to Mar 15 release and Mar 16 to June 30; Wind Mar 16 to June 30. Skagit and Washougal carry a "WDFW lists no salmon season here" row to June 30. Klickitat has nothing new until Apr 1.
+- Decided: no row runs past June 30, 2027, the pamphlet's end; standing rows (closed waters, endorsement, night closures) run to then instead of Dec 31. Rules starting Apr 1 or later are left for the next pass. Two lapsed Nov 30 rows (Cowlitz, Lewis) removed; the Cowlitz floating-device rule kept as its own row.
+- Tests: the Node test and `check-week.mjs` boundaries that emptied sheets in Jan/Feb moved to 2027-07-01, and a new test fails if a water has only standing rows on Jan 2. Node 258 pass, 0 fail; Python 100 OK; page check at 2027-01-02 all passed. Not published: waits on Daniel.
+
 ### 2026-12-11 (expiry guards, not published)
 - A catch report older than 21 days no longer colours a pin (`Reports.LAPSE_DAYS`, `Reports.lapsed`): the pin reads "No report" and the site's card still lists the dated report. Day 21 still counts. This is the same 21 days a new entry may be old on the day it is added.
-- `test/river-rules.test.js` now fails when any river-rules row has ended or ends within 14 days of today (`RULES_TODAY=YYYY-MM-DD` runs it for another day). It is red from Dec 11 until the river rules are re-read, which is the point.
+- `test/river-rules.test.js` now fails when a water would have only standing rows (closed waters, endorsement) 14 days from today, so a lapse turns the suite red before the sheet goes blank (`RULES_TODAY=YYYY-MM-DD` runs it for another day). With the Dec 11 re-read it is green until Jan 18, when the Klickitat rows end Jan 31. An ended row is harmless (the page drops it) and does not trip it.
 - `check-week.mjs`: the Skagit fixture's report is dated two days before `--today`, so it does not lapse.
 - Page check at Nov 25: 440 ok, 1 failed (`marine 1280px ... 8 of the 8 sites`, which fails the same way on main). Needs a publish to reach the live page.
 
