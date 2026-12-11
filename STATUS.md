@@ -136,6 +136,12 @@ current counts rather than trusting a number written here.
 
 ## Decision log
 
+### 2026-12-11 (catch reports refreshed through Dec 5)
+- With the 21-day lapse live, every report (newest Nov 14) had gone past 21 days, so every pin would read No report. Pass recorded in `docs/research/2026-12-11-river-reports.md`, from The Guide's Forecast free issues of Nov 21 and Dec 5: Cowlitz coho Slow ("brutally slow"), Lower Columbia coho Slow ("fishing is slow"), Kalama coho Good (Dec 5, "the best coho bet in the region"), Klickitat coho Good (Nov 21, "solid"; lapses Dec 13). Newest report moves to Dec 5.
+- Not rated: the Dec 5 Klickitat "bite is slowing" and Lewis "tailing off" (trends, no rating word). Lewis, Wind, Drano, Skagit and Washougal read No report. The Dec 10 issue is members only.
+- Open: the Dec 5 issue says the Columbia mainstem is open for coho "through December 3", while the pamphlet row says hatchery coho to Dec 31. Confirm on WDFW.
+- Checks: 260 Node tests pass. Not published until Daniel says so.
+
 ### 2026-12-11 (river rules re-read for Jan 1, all nine waters)
 - Re-read every report water's pamphlet page (all still dated Oct 5) and WDFW's emergency list, because most rows ended Dec 31 (`docs/research/2026-12-11-river-rules.md`). Added the salmon rules in force from Jan 1 to Mar 31, 2027: Lower Columbia hatchery Chinook only below the I-5 Bridge (Jan to Feb and March limits), release all salmon I-5 to Bonneville, Sand Island closed to Apr 30; Cowlitz and Kalama Jan 1 to July 31 limits; Lewis Jan 1 to Apr 30; Drano Jan 1 to Mar 15 release and Mar 16 to June 30; Wind Mar 16 to June 30. Skagit and Washougal carry a "WDFW lists no salmon season here" row to June 30. Klickitat has nothing new until Apr 1.
 - Decided: no row runs past June 30, 2027, the pamphlet's end; standing rows (closed waters, endorsement, night closures) run to then instead of Dec 31. Rules starting Apr 1 or later are left for the next pass. Two lapsed Nov 30 rows (Cowlitz, Lewis) removed; the Cowlitz floating-device rule kept as its own row.
