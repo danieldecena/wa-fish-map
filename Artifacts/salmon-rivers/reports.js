@@ -12,14 +12,16 @@
   var DAY = 86400000;
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  /* Reports through Nov 14, 2026. asOf is the date of the report each rating comes from. Pass of 2026-11-17: docs/research/2026-11-17-river-reports.md. */
+  /* Reports through Dec 5, 2026. asOf is the date of the report each rating comes from. Pass of 2026-12-11: docs/research/2026-12-11-river-reports.md
+     (previous pass 2026-11-17). Entries no newer report rates keep their old date and show as dated and dashed. */
   var SITES = [
     { id: 'cowlitz', name: 'Cowlitz River', sub: 'Below the hatchery at Salkum', hl: true,
-      reports: { 'Coho Salmon': { r: 'slow', asOf: '2026-11-14', phrase: 'coho slow', d: 'Fishing has slowed despite strong hatchery returns. Most of the catch is wild coho, which must be released.',
-        src: { label: 'The Guide\u2019s Forecast, Nov 14', url: 'https://www.theguidesforecast.com/free/kalama-river-coho-fishing/287424/' } },
+      reports: { 'Coho Salmon': { r: 'slow', asOf: '2026-12-05', phrase: 'Coho fishing is brutally slow', d: 'Coho fishing is brutally slow, and the latest creel survey found no one fishing. A guide reports the late run came in at about half of what was expected.',
+        src: { label: 'The Guide\u2019s Forecast, Dec 5', url: 'https://www.theguidesforecast.com/free/kalama-coho-offer-the-best-river-bet/287784/' } },
       'Chinook Salmon': { r: 'fair', release: true, asOf: '2026-10-03', d: 'Chinook are being caught here but must be released.' } } },
     { id: 'columbia', name: 'Lower Columbia River', sub: 'Tongue Point to Bonneville Dam', hl: true,
-      reports: { 'Coho Salmon': { r: 'prime', asOf: '2026-10-11', d: 'Coho fishing was excellent in the flight count: 157 salmonid boats and 22 Washington bank rods on this stretch.' },
+      reports: { 'Coho Salmon': { r: 'slow', asOf: '2026-12-05', phrase: 'fishing is slow', d: 'Coho and steelhead are open on the mainstem, but fishing is slow and effort is dropping off. Most late coho are now in the tributaries.',
+        src: { label: 'The Guide\u2019s Forecast, Dec 5', url: 'https://www.theguidesforecast.com/free/kalama-coho-offer-the-best-river-bet/287784/' } },
       'Chinook Salmon': { r: 'fair', release: true, asOf: null, d: 'The mainstem is closed for Chinook retention. Plenty are still caught and released.' } } },
     { id: 'lewis', name: 'Lewis River', sub: 'Mouth to Merwin Dam', hl: true,
       reports: { 'Coho Salmon': { r: 'fair', asOf: '2026-11-14', d: 'Fishing is rated fair and slowing some, though there are still quality fish around.',
@@ -33,9 +35,9 @@
         src: { label: 'The Guide’s Forecast, Oct 29', url: 'https://www.theguidesforecast.com/sw-washington-fishing/sw-washington-fishing-50/287167/' } },
       'Chinook Salmon': { r: 'fair', release: true, asOf: '2026-10-03', d: 'Chinook were still biting on the Wind River and Drano Lake.' } } },
     { id: 'klickitat', name: 'Klickitat River', sub: 'Lower river near Lyle', hl: true,
-      /* Fair is the lower end of the source's "fair to good". */
-      reports: { 'Coho Salmon': { r: 'fair', asOf: '2026-11-07', d: 'Coho fishing is fair to good in the lower river, and strong numbers of coho are still staging at the mouth.',
-        src: { label: 'The Guide\u2019s Forecast, Nov 7', url: 'https://www.theguidesforecast.com/free/coho-are-biting-2/287311/' } },
+      /* Good is the source's "solid" (Nov 21). Its Nov 26 "fair to good" names no species, and Dec 5 gives only a trend ("the bite is slowing") and a creel count. */
+      reports: { 'Coho Salmon': { r: 'good', asOf: '2026-11-21', d: 'The other solid coho option after the Kalama, though many fish are darkening.',
+        src: { label: 'The Guide\u2019s Forecast, Nov 21', url: 'https://www.theguidesforecast.com/free/kalama-river-coho-fishing-has-picked-up/287524/' } },
       'Chinook Salmon': { r: 'good', asOf: '2026-10-15', d: 'Chinook rated good.',
         src: { label: 'The Guide’s Forecast, Oct 15', url: 'https://www.theguidesforecast.com/sw-washington-fishing/sw-washington-fishing-49/286992/' } } } },
     { id: 'drano', name: 'Drano Lake', sub: 'Mouth of the Little White Salmon River', hl: false,

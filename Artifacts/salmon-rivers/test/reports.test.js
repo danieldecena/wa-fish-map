@@ -20,12 +20,13 @@ test('viewOf keeps the colours the published page showed on 2026-10-18', () => {
   // Expected values come from the unmodified page (test/baseline-pins.json).
   const expect = {
     // Changed on purpose on 2026-11-17 from The Guide's Forecast of Nov 7 and Nov 14: Cowlitz coho slow, Lewis coho fair, Klickitat coho fair.
+    // Changed on purpose on 2026-12-11 from The Guide's Forecast of Nov 21 and Dec 5: Lower Columbia coho slow, Klickitat coho good.
     cowlitz:   { all: ['slow', 'coho', false],     coho: ['slow', 'coho', false],  chinook: ['fair', 'chinook', true] },
-    columbia:  { all: ['prime', 'coho', false],    coho: ['prime', 'coho', false], chinook: ['fair', 'chinook', true] },
+    columbia:  { all: ['slow', 'coho', false],     coho: ['slow', 'coho', false],  chinook: ['fair', 'chinook', true] },
     lewis:     { all: ['fair', 'coho', false],     coho: ['fair', 'coho', false],  chinook: ['fair', 'chinook', false] },
     // Wind changed on purpose on 2026-10-31: both species are release only from Nov 1 (pamphlet: release all salmon).
     wind:      { all: ['good', 'coho', true],      coho: ['good', 'coho', true],   chinook: ['fair', 'chinook', true] },
-    klickitat: { all: ['good', 'chinook', false],  coho: ['fair', 'coho', false],  chinook: ['good', 'chinook', false] },
+    klickitat: { all: ['good', 'coho', false],     coho: ['good', 'coho', false],  chinook: ['good', 'chinook', false] },
     drano:     { all: ['good', 'coho', false],     coho: ['good', 'coho', false],  chinook: ['good', 'chinook', false] },
   };
   for (const id of Object.keys(expect)) {
@@ -56,8 +57,9 @@ test('a fresh lower rating beats a stale higher one', () => {
 });
 
 test('when everything is stale the best rating still shows', () => {
-  const v = R.viewOf(site('columbia'), null, '2026-11-30');
-  assert.equal(v.r, 'prime');
+  // Drano since 2026-12-11 (the Lower Columbia's coho report is now Dec 5, so it is no longer all stale on Nov 30).
+  const v = R.viewOf(site('drano'), null, '2026-11-30');
+  assert.equal(v.r, 'good');
   assert.equal(v.k, 'Coho Salmon');
   assert.equal(v.fresh, false);
 });
@@ -96,21 +98,21 @@ test('dates: format, age words, future dates, invalid input', () => {
 });
 
 test('latestReport is the newest dated report and ignores undated ones', () => {
-  assert.equal(R.latestReport(R.SITES), '2026-11-14');
+  assert.equal(R.latestReport(R.SITES), '2026-12-05');
   assert.equal(R.latestReport([{ id: 'x', name: 'X', reports: { 'Coho Salmon': { r: 'fair', asOf: null, d: '' } } }]), null);
 });
 
 test('staleNotice appears only when the newest report is older than 7 days', () => {
-  assert.equal(R.staleNotice(R.SITES, '2026-11-21'), null); // 7 days
-  assert.match(R.staleNotice(R.SITES, '2026-11-23'), /9 days old \(Nov 14\)/);
+  assert.equal(R.staleNotice(R.SITES, '2026-12-12'), null); // 7 days
+  assert.match(R.staleNotice(R.SITES, '2026-12-14'), /9 days old \(Dec 5\)/);
   assert.equal(R.staleNotice([{ id: 'x', name: 'X' }], TODAY), null); // nothing dated, nothing to claim
 });
 
 test('rankSites: retainable first, fresh before stale, then rating, then name', () => {
   const ids = f => R.rankSites(R.SITES, F[f], TODAY).map(e => e.site.id);
   // Cowlitz (slow) ranks below the good and fair rivers; Skagit and Washougal have no report and go last of the retainable sites
-  // (2026-11-17); Wind is release only (2026-10-31), so it ranks after every retainable site.
-  assert.deepEqual(ids('all'), ['columbia', 'drano', 'kalama', 'klickitat', 'lewis', 'cowlitz', 'skagit', 'washougal', 'wind']);
+  // (2026-11-17); Wind is release only (2026-10-31), so it ranks after every retainable site. The Lower Columbia is slow since 2026-12-11.
+  assert.deepEqual(ids('all'), ['drano', 'kalama', 'klickitat', 'lewis', 'cowlitz', 'columbia', 'skagit', 'washougal', 'wind']);
   assert.deepEqual(ids('chinook'), ['drano', 'klickitat', 'lewis', 'kalama', 'skagit', 'washougal', 'cowlitz', 'columbia', 'wind']);
 });
 
@@ -174,7 +176,8 @@ test('missingNote speaks only when a chosen species has no report on that water'
 // 2026-10-31 dropped Wind and Drano coho (replaced by sourced reports) and the Klickitat
 // pair and Drano Chinook (their Oct 15 wording matched The Guide's Forecast word for word).
 // 2026-11-17 dropped Cowlitz and Lewis coho (replaced by sourced reports of Nov 14).
-const LEGACY = new Set(['cowlitz/Chinook Salmon', 'columbia/Coho Salmon', 'columbia/Chinook Salmon',
+// 2026-12-11 dropped Lower Columbia coho (replaced by a sourced report of Dec 5).
+const LEGACY = new Set(['cowlitz/Chinook Salmon', 'columbia/Chinook Salmon',
   'lewis/Chinook Salmon', 'wind/Chinook Salmon']);
 
 test('every report added after the species change names its source', () => {
@@ -191,13 +194,13 @@ test('control: the legacy list matches reality, so the source check is not vacuo
   for (const key of LEGACY) assert.ok(actual.includes(key), `${key} is listed as legacy but is not in SITES`);
 });
 
-// The slow entry moved from the Kalama (Oct 17, now good) to the Cowlitz on 2026-11-17.
+// The slow entry moved from the Kalama (Oct 17, now good) to the Cowlitz on 2026-11-17; refreshed from the Dec 5 report on 2026-12-11.
 test('Cowlitz\'s slow entry carries the source word and a link to the report that said it', () => {
   const k = site('cowlitz').reports['Coho Salmon'];
   assert.equal(k.r, 'slow');
   assert.match(k.phrase, /\b(slow|poor)\b/i);
-  assert.match(k.src.url, /^https:\/\/www\.theguidesforecast\.com\/free\/kalama-river-coho-fishing\/287424\/$/);
-  assert.equal(k.asOf, '2026-11-14');
+  assert.match(k.src.url, /^https:\/\/www\.theguidesforecast\.com\/free\/kalama-coho-offer-the-best-river-bet\/287784\/$/);
+  assert.equal(k.asOf, '2026-12-05');
   assert.equal(R.viewOf(site('cowlitz'), null, TODAY).r, 'slow');
   assert.equal(R.ratingWord({ r: 'slow', release: false }), 'Slow');
 });
