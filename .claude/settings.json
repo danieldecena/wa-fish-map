@@ -1,5 +1,7 @@
 {
   "enabledPlugins": {
-    "swift-lsp@claude-plugins-official": true
+    "swift-lsp@claude-plugins-official": true,
+    "figma@synced": true,
+    "playwright@claude-plugins-official": true
   }
 }

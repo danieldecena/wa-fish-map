@@ -136,10 +136,22 @@ current counts rather than trusting a number written here.
 
 ## Decision log
 
+### 2026-12-11 (catch reports refreshed through Dec 5)
+- With the 21-day lapse live, every report (newest Nov 14) had gone past 21 days, so every pin would read No report. Pass recorded in `docs/research/2026-12-11-river-reports.md`, from The Guide's Forecast free issues of Nov 21 and Dec 5: Cowlitz coho Slow ("brutally slow"), Lower Columbia coho Slow ("fishing is slow"), Kalama coho Good (Dec 5, "the best coho bet in the region"), Klickitat coho Good (Nov 21, "solid"; lapses Dec 13). Newest report moves to Dec 5.
+- Not rated: the Dec 5 Klickitat "bite is slowing" and Lewis "tailing off" (trends, no rating word). Lewis, Wind, Drano, Skagit and Washougal read No report. The Dec 10 issue is members only.
+- Open: the Dec 5 issue says the Columbia mainstem is open for coho "through December 3", while the pamphlet row says hatchery coho to Dec 31. Confirm on WDFW.
+- Checks: 260 Node tests pass. Not published until Daniel says so.
+
 ### 2026-12-11 (river rules re-read for Jan 1, all nine waters)
 - Re-read every report water's pamphlet page (all still dated Oct 5) and WDFW's emergency list, because most rows ended Dec 31 (`docs/research/2026-12-11-river-rules.md`). Added the salmon rules in force from Jan 1 to Mar 31, 2027: Lower Columbia hatchery Chinook only below the I-5 Bridge (Jan to Feb and March limits), release all salmon I-5 to Bonneville, Sand Island closed to Apr 30; Cowlitz and Kalama Jan 1 to July 31 limits; Lewis Jan 1 to Apr 30; Drano Jan 1 to Mar 15 release and Mar 16 to June 30; Wind Mar 16 to June 30. Skagit and Washougal carry a "WDFW lists no salmon season here" row to June 30. Klickitat has nothing new until Apr 1.
 - Decided: no row runs past June 30, 2027, the pamphlet's end; standing rows (closed waters, endorsement, night closures) run to then instead of Dec 31. Rules starting Apr 1 or later are left for the next pass. Two lapsed Nov 30 rows (Cowlitz, Lewis) removed; the Cowlitz floating-device rule kept as its own row.
 - Tests: the Node test and `check-week.mjs` boundaries that emptied sheets in Jan/Feb moved to 2027-07-01, and a new test fails if a water has only standing rows on Jan 2. Node 258 pass, 0 fail; Python 100 OK; page check at 2027-01-02 all passed. Not published: waits on Daniel.
+
+### 2026-12-11 (expiry guards, not published)
+- A catch report older than 21 days no longer colours a pin (`Reports.LAPSE_DAYS`, `Reports.lapsed`): the pin reads "No report" and the site's card still lists the dated report. Day 21 still counts. This is the same 21 days a new entry may be old on the day it is added.
+- `test/river-rules.test.js` now fails when a water would have only standing rows (closed waters, endorsement) 14 days from today, so a lapse turns the suite red before the sheet goes blank (`RULES_TODAY=YYYY-MM-DD` runs it for another day). With the Dec 11 re-read it is green until Jan 18, when the Klickitat rows end Jan 31. An ended row is harmless (the page drops it) and does not trip it.
+- `check-week.mjs`: the Skagit fixture's report is dated two days before `--today`, so it does not lapse.
+- Page check at Nov 25: 440 ok, 1 failed (`marine 1280px ... 8 of the 8 sites`, which fails the same way on main). Needs a publish to reach the live page.
 
 ### 2026-11-17 (page check failures fixed, version 60)
 - `check-week.mjs` failed three checks on main. Two were the checks: the Port Angeles tide sheet asked for 3 extremes, but NOAA 9444090 has only a low and a high on Nov 17 (now 2 or more); and the reduced-transparency shading read opacity during the layer's 240 ms fade-in (0.9999), so the shading reads now wait for that animation to finish.

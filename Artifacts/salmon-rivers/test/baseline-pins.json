@@ -1,6 +1,6 @@
 {
   "all": [
-    "columbia:var(--prime):false",
+    "columbia:var(--slow):false",
     "cowlitz:var(--slow):false",
     "drano:var(--good):false",
     "kalama:var(--good):false",
@@ -10,11 +10,11 @@
     "wind:var(--good):true"
   ],
   "coho": [
-    "columbia:var(--prime):false",
+    "columbia:var(--slow):false",
     "cowlitz:var(--slow):false",
     "drano:var(--good):false",
     "kalama:var(--good):false",
-    "klickitat:var(--fair):false",
+    "klickitat:var(--good):false",
     "lewis:var(--fair):false",
     "washougal:var(--unrated):false",
     "wind:var(--good):true"

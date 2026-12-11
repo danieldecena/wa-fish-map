@@ -1,6 +1,6 @@
 # Pipeline Retro: river rules re-read for Jan 1, 2026-12-11
 
-Run: a scheduled task re-read WDFW's rules for the nine report waters, PR 155 (draft, labelled hold). Two worker restarts mid-run; not yet merged or published.
+Run: a scheduled task re-read WDFW's rules for the nine report waters, PR 155 (draft, labelled hold). Two worker restarts mid-run. The same data landed through PR 158 ("reviewed") and went live as version 62, while PR 155 still sat as a draft; its rules, `river-rules.js` and research note were byte-identical to 158's, so 155 was cut down to this retro and a README line.
 
 ## What slowed this run down
 
@@ -21,6 +21,7 @@ Run: a scheduled task re-read WDFW's rules for the nine report waters, PR 155 (d
 - Make the emptying-date tests derive their date from the data (the day after the latest `through`) instead of hard-coding one.
 - Before publishing on a "merged" message, check `merged` on the PR and `origin/main` first; say what was seen if they disagree. This run did; keep it.
 - A scheduled data pass should end with the PR as a draft and say plainly that publishing waits on the merge, so the merge step is not skipped.
+- Two PRs carried one pass (155 and 158) and nobody noticed until 155 went into conflict. When a session or a person re-lands work in a new PR, close or retarget the old one in the same step, and a session that is watching a PR should check `origin/main` for its own files before saying "not merged".
 
 ## Bug patterns worth remembering
 
