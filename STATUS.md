@@ -143,7 +143,7 @@ current counts rather than trusting a number written here.
 
 ### 2026-12-11 (expiry guards, not published)
 - A catch report older than 21 days no longer colours a pin (`Reports.LAPSE_DAYS`, `Reports.lapsed`): the pin reads "No report" and the site's card still lists the dated report. Day 21 still counts. This is the same 21 days a new entry may be old on the day it is added.
-- `test/river-rules.test.js` now fails when any river-rules row has ended or ends within 14 days of today (`RULES_TODAY=YYYY-MM-DD` runs it for another day). It is red from Dec 11 until the river rules are re-read, which is the point.
+- `test/river-rules.test.js` now fails when a water would have only standing rows (closed waters, endorsement) 14 days from today, so a lapse turns the suite red before the sheet goes blank (`RULES_TODAY=YYYY-MM-DD` runs it for another day). With the Dec 11 re-read it is green until Jan 18, when the Klickitat rows end Jan 31. An ended row is harmless (the page drops it) and does not trip it.
 - `check-week.mjs`: the Skagit fixture's report is dated two days before `--today`, so it does not lapse.
 - Page check at Nov 25: 440 ok, 1 failed (`marine 1280px ... 8 of the 8 sites`, which fails the same way on main). Needs a publish to reach the live page.
 

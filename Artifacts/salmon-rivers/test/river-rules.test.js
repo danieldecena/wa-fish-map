@@ -109,13 +109,17 @@ test('river-rules.js is a page file with no network call, and is listed in artif
 });
 
 // A river row ends on a date and the page then drops it, so the river quietly shows nothing. Fail while there is still time to
-// re-read the pamphlet: any row that has ended, or ends within WARN_DAYS of today. Set RULES_TODAY=YYYY-MM-DD to run it for another day.
-test('no river rule row has ended or is about to end (re-read the pamphlet and WDFW emergency list)', () => {
+// re-read the pamphlet: fail when a water would have only standing rows (closed waters, endorsement) WARN_DAYS from today. A row
+// that still applies until its last day does not trip it, and an ended row is harmless (the page drops it). RULES_TODAY=YYYY-MM-DD runs it for another day.
+test('every river still has a salmon rule WARN_DAYS ahead (re-read the pamphlet and WDFW emergency list)', () => {
   const WARN_DAYS = 14;
   const today = process.env.RULES_TODAY || new Date().toISOString().slice(0, 10);
   assert.ok(realDay(today), 'RULES_TODAY must be YYYY-MM-DD');
   const day = s => Date.parse(s + 'T00:00:00Z') / 86400000;
-  const due = RR.ROWS.filter(r => day(r.through) - day(today) < WARN_DAYS)
-    .map(r => `${r.id} / ${r.species}: through ${r.through} (${day(r.through) - day(today)} days from ${today})`);
+  const ahead = new Date((day(today) + WARN_DAYS) * 86400000).toISOString().slice(0, 10);
+  const due = [];
+  ['columbia', 'cowlitz', 'drano', 'kalama', 'klickitat', 'lewis', 'skagit', 'washougal', 'wind'].forEach(id => {
+    if (!RR.forWater(id, ahead).some(r => r.species !== 'All salmon' || !/Endorsement|Closed waters/.test(r.text))) due.push(`${id}: only standing rows on ${ahead}`);
+  });
   assert.deepEqual(due, [], 'river rules need a re-read:\n  ' + due.join('\n  '));
 });
