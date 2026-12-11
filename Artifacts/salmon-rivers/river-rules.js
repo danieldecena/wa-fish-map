@@ -14,7 +14,7 @@
       "text": "Aug 1 to Dec 31: 6 salmon a day, no more than 3 adults (coho 20 in or longer). Only hatchery coho, which have a clipped adipose fin, may be kept.",
       "release": false,
       "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "checked": "2026-12-11"
     },
     {
       "id": "cowlitz",
@@ -23,16 +23,25 @@
       "text": "Aug 1 to Dec 31: release all Chinook.",
       "release": true,
       "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "checked": "2026-12-11"
     },
     {
       "id": "cowlitz",
       "species": "All salmon",
-      "stretch": "Mill Creek to the barrier dam",
-      "text": "No fishing from a floating device. Night closure and anti-snagging rule through Nov 30.",
+      "stretch": "Mouth to 400 ft below the barrier dam",
+      "text": "Jan 1 to July 31: 6 salmon a day (12 in or longer), no more than 2 adults. Only hatchery Chinook and hatchery coho, which have a clipped adipose fin, may be kept.",
       "release": false,
-      "through": "2026-11-30",
-      "checked": "2026-10-29"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "cowlitz",
+      "species": "All salmon",
+      "stretch": "Mill Creek to 400 ft below the barrier dam",
+      "text": "No fishing from a floating device.",
+      "release": false,
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "cowlitz",
@@ -40,8 +49,8 @@
       "stretch": "400 ft below the barrier dam to the hatchery intake",
       "text": "Closed waters.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "cowlitz",
@@ -49,8 +58,8 @@
       "stretch": null,
       "text": "Anglers 15 and older need the Columbia River Salmon and Steelhead Endorsement.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "columbia",
@@ -59,7 +68,7 @@
       "text": "Nov 1 to Dec 31: 6 salmon a day, with no more than 2 adult salmon or 2 hatchery steelhead, or 1 of each (salmon 12 in or longer). Only hatchery coho may be kept.",
       "release": false,
       "through": "2026-12-31",
-      "checked": "2026-11-17"
+      "checked": "2026-12-11"
     },
     {
       "id": "columbia",
@@ -68,7 +77,7 @@
       "text": "Release all Chinook through Dec 31.",
       "release": true,
       "through": "2026-12-31",
-      "checked": "2026-11-17"
+      "checked": "2026-12-11"
     },
     {
       "id": "columbia",
@@ -77,7 +86,61 @@
       "text": "Closed waters Nov 1 to Dec 31.",
       "release": false,
       "through": "2026-12-31",
-      "checked": "2026-11-17"
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "columbia",
+      "species": "Chinook Salmon",
+      "stretch": "Tongue Point line to the I-5 Bridge",
+      "text": "Jan 1 to Feb 28: 6 salmon a day, with no more than 2 adult salmon or 2 hatchery steelhead, or 1 of each (salmon 12 in or longer). Only hatchery Chinook may be kept.",
+      "release": false,
+      "through": "2027-02-28",
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "columbia",
+      "species": "Chinook Salmon",
+      "stretch": "Tongue Point line to the I-5 Bridge",
+      "text": "Mar 1 to 31: 6 salmon a day, with no more than 1 adult salmon and 1 hatchery steelhead, or 2 hatchery steelhead (salmon 12 in or longer). Only hatchery Chinook may be kept.",
+      "release": false,
+      "through": "2027-03-31",
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "columbia",
+      "species": "Coho Salmon",
+      "stretch": "Tongue Point line to the I-5 Bridge",
+      "text": "Jan 1 to Mar 31: release all salmon other than hatchery Chinook.",
+      "release": true,
+      "through": "2027-03-31",
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "columbia",
+      "species": "Coho Salmon",
+      "stretch": "I-5 Bridge to Bonneville Dam",
+      "text": "Jan 1 to Mar 31: release all salmon. Hatchery steelhead only, 2 a day.",
+      "release": true,
+      "through": "2027-03-31",
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "columbia",
+      "species": "Chinook Salmon",
+      "stretch": "I-5 Bridge to Bonneville Dam",
+      "text": "Jan 1 to Mar 31: release all salmon. Hatchery steelhead only, 2 a day.",
+      "release": true,
+      "through": "2027-03-31",
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "columbia",
+      "species": "All salmon",
+      "stretch": "Between Sand Island (near Rooster Rock) and the Oregon shore",
+      "text": "Closed waters Jan 1 to Apr 30.",
+      "release": false,
+      "through": "2027-04-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "columbia",
@@ -85,8 +148,8 @@
       "stretch": "Tongue Point line to Bonneville Dam",
       "text": "Night closure. Barbless hooks required.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-11-17"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "columbia",
@@ -94,8 +157,8 @@
       "stretch": "At Bonneville Dam",
       "text": "Closed waters from 600 ft below the powerhouse fish ladder to the upstream line of the dam, and inside the south navigation lock.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-11-17"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "columbia",
@@ -103,8 +166,8 @@
       "stretch": null,
       "text": "Anglers 15 and older need the Columbia River Salmon and Steelhead Endorsement.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-11-17"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "lewis",
@@ -113,7 +176,7 @@
       "text": "Oct 1 to Dec 31: 6 salmon a day, up to 3 adults, no more than 1 of them Chinook (coho 20 in or longer). Release all salmon other than Chinook and hatchery coho, which have a clipped adipose fin.",
       "release": false,
       "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "checked": "2026-12-11"
     },
     {
       "id": "lewis",
@@ -122,16 +185,25 @@
       "text": "Oct 1 to Dec 31: counts within the same adult limit, no more than 1 Chinook (Chinook 24 in or longer). Wild and hatchery Chinook may both be kept.",
       "release": false,
       "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "checked": "2026-12-11"
     },
     {
       "id": "lewis",
-      "species": "All salmon",
-      "stretch": "Johnson Creek to Colvin Creek",
-      "text": "Night closure and anti-snagging rule through Nov 30.",
+      "species": "Chinook Salmon",
+      "stretch": "Mouth to the power lines below Merwin Dam",
+      "text": "Jan 1 to Apr 30: 6 salmon a day (12 in or longer), no more than 1 of them an adult. Only hatchery Chinook may be kept.",
       "release": false,
-      "through": "2026-11-30",
-      "checked": "2026-10-29"
+      "through": "2027-04-30",
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "lewis",
+      "species": "Coho Salmon",
+      "stretch": "Mouth to the power lines below Merwin Dam",
+      "text": "Jan 1 to Apr 30: release all salmon other than hatchery Chinook.",
+      "release": true,
+      "through": "2027-04-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "lewis",
@@ -139,8 +211,8 @@
       "stretch": "Power lines to Merwin Dam",
       "text": "Closed waters.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "lewis",
@@ -148,8 +220,8 @@
       "stretch": null,
       "text": "Anglers 15 and older need the Columbia River Salmon and Steelhead Endorsement.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "wind",
@@ -158,7 +230,7 @@
       "text": "Nov 1 to Mar 15: release all salmon. Hatchery steelhead only, 3 a day (20 in or longer above the Highway 14 bridge).",
       "release": true,
       "through": "2027-03-15",
-      "checked": "2026-11-14"
+      "checked": "2026-12-11"
     },
     {
       "id": "wind",
@@ -167,7 +239,25 @@
       "text": "Nov 1 to Mar 15: release all salmon. Hatchery steelhead only, 3 a day (20 in or longer above the Highway 14 bridge).",
       "release": true,
       "through": "2027-03-15",
-      "checked": "2026-11-14"
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "wind",
+      "species": "All salmon",
+      "stretch": "Mouth to 400 ft below the Shipherd Falls fish ladder",
+      "text": "Mar 16 to June 30: 6 salmon a day, with no more than 2 adult salmon or 2 hatchery steelhead, or 1 of each (salmon 12 in or longer). Only hatchery Chinook and hatchery coho may be kept.",
+      "release": false,
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "wind",
+      "species": "All salmon",
+      "stretch": "Mouth to 400 ft below the Shipherd Falls fish ladder",
+      "text": "Night closure Mar 16 to June 30.",
+      "release": false,
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "wind",
@@ -175,8 +265,8 @@
       "stretch": "400 ft below to 100 ft above the Shipherd Falls fish ladder",
       "text": "Closed waters.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-11-14"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "wind",
@@ -184,8 +274,8 @@
       "stretch": null,
       "text": "Anglers 15 and older need the Columbia River Salmon and Steelhead Endorsement.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-11-14"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "klickitat",
@@ -194,7 +284,7 @@
       "text": "Aug 1 to Jan 31: 6 salmon a day, up to 2 adults in total across coho and Chinook (coho 20 in or longer, Chinook 24 in or longer).",
       "release": false,
       "through": "2027-01-31",
-      "checked": "2026-10-29"
+      "checked": "2026-12-11"
     },
     {
       "id": "klickitat",
@@ -203,7 +293,7 @@
       "text": "Night closure and anti-snagging rule through Jan 31.",
       "release": false,
       "through": "2027-01-31",
-      "checked": "2026-10-29"
+      "checked": "2026-12-11"
     },
     {
       "id": "klickitat",
@@ -211,8 +301,8 @@
       "stretch": "Fisher Hill Bridge to 400 ft above the Lyle Falls fishway",
       "text": "Closed waters.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "klickitat",
@@ -220,8 +310,8 @@
       "stretch": null,
       "text": "Anglers 15 and older need the Columbia River Salmon and Steelhead Endorsement.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "drano",
@@ -230,7 +320,7 @@
       "text": "Nov 1 to Dec 31: 6 salmon a day (12 in or longer), with no more than 1 adult salmon or hatchery steelhead in total.",
       "release": false,
       "through": "2026-12-31",
-      "checked": "2026-11-17"
+      "checked": "2026-12-11"
     },
     {
       "id": "drano",
@@ -239,7 +329,43 @@
       "text": "Anti-snagging rule through Dec 31.",
       "release": false,
       "through": "2026-12-31",
-      "checked": "2026-11-17"
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "drano",
+      "species": "All salmon",
+      "stretch": null,
+      "text": "Jan 1 to Mar 15: release all salmon. Hatchery steelhead only, 2 a day.",
+      "release": true,
+      "through": "2027-03-15",
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "drano",
+      "species": "Chinook Salmon",
+      "stretch": null,
+      "text": "Mar 16 to June 30: 2 salmon or 2 hatchery steelhead a day, or 1 of each (salmon 12 in or longer). Only hatchery Chinook may be kept.",
+      "release": false,
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "drano",
+      "species": "Coho Salmon",
+      "stretch": null,
+      "text": "Mar 16 to June 30: release all salmon other than hatchery Chinook.",
+      "release": true,
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "drano",
+      "species": "All salmon",
+      "stretch": null,
+      "text": "Night closure Mar 16 to Oct 31.",
+      "release": false,
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "drano",
@@ -247,8 +373,8 @@
       "stretch": null,
       "text": "Anglers 15 and older need the Columbia River Salmon and Steelhead Endorsement.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-11-17"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "kalama",
@@ -257,7 +383,7 @@
       "text": "Aug 1 to Dec 31: 6 salmon a day, up to 3 adults (coho 20 in or longer). Only hatchery coho, which have a clipped adipose fin, may be kept.",
       "release": false,
       "through": "2026-12-31",
-      "checked": "2026-11-17"
+      "checked": "2026-12-11"
     },
     {
       "id": "kalama",
@@ -266,7 +392,16 @@
       "text": "Aug 1 to Dec 31: hatchery Chinook may be kept within the same limit. Release wild Chinook.",
       "release": false,
       "through": "2026-12-31",
-      "checked": "2026-11-17"
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "kalama",
+      "species": "All salmon",
+      "stretch": "Mouth to 1,400 ft below the Kalama Falls Hatchery fishway",
+      "text": "Jan 1 to July 31: 6 salmon a day (12 in or longer), no more than 2 adults. Only hatchery Chinook and hatchery coho, which have a clipped adipose fin, may be kept.",
+      "release": false,
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "kalama",
@@ -274,8 +409,8 @@
       "stretch": "1,400 ft below to 1,000 ft above the Kalama Falls Hatchery fishway",
       "text": "Closed waters.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-11-17"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "kalama",
@@ -283,8 +418,8 @@
       "stretch": "Modrow Bridge down to about 1,000 ft below the temporary rack",
       "text": "Closed waters while the rack is in the river.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-11-17"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "kalama",
@@ -292,17 +427,17 @@
       "stretch": null,
       "text": "Anglers 15 and older need the Columbia River Salmon and Steelhead Endorsement.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-11-17"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "skagit",
       "species": "All salmon",
       "stretch": "Mouth to the Marblemount Bridge",
-      "text": "WDFW lists no salmon season here after Nov 15, in the pamphlet or in its emergency rules. Check WDFW before you fish.",
+      "text": "WDFW lists no salmon season here from Nov 16 to June 30, in the pamphlet or in its emergency rules. Check WDFW before you fish.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-11-16"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "washougal",
@@ -311,7 +446,7 @@
       "text": "Aug 1 to Dec 31: 6 salmon a day, up to 3 adults (coho 20 in or longer). Only hatchery coho, which have a clipped adipose fin, may be kept.",
       "release": false,
       "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "checked": "2026-12-11"
     },
     {
       "id": "washougal",
@@ -320,16 +455,25 @@
       "text": "Aug 1 to Dec 31: no more than 2 of the 3 adults may be Chinook (Chinook 24 in or longer). Only hatchery Chinook may be kept.",
       "release": false,
       "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "checked": "2026-12-11"
     },
     {
       "id": "washougal",
       "species": "All salmon",
       "stretch": "Mouth to the Salmon Falls bridge",
-      "text": "Night closure from the mouth to the County Line ramp (the pamphlet gives no end date). Anti-snagging rule through Oct 31.",
+      "text": "WDFW lists no salmon season here from Jan 1 to June 30, in the pamphlet or in its emergency rules. Check WDFW before you fish.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
+    },
+    {
+      "id": "washougal",
+      "species": "All salmon",
+      "stretch": "Mouth to the County Line ramp",
+      "text": "Night closure all year.",
+      "release": false,
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "washougal",
@@ -337,8 +481,8 @@
       "stretch": "Mouth to the Salmon Falls bridge",
       "text": "Closed waters from 1,000 ft below to 200 ft above the temporary weir when it is in the river.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "washougal",
@@ -346,8 +490,8 @@
       "stretch": "Salmon Falls bridge upstream",
       "text": "Closed waters.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     },
     {
       "id": "washougal",
@@ -355,8 +499,8 @@
       "stretch": null,
       "text": "Anglers 15 and older need the Columbia River Salmon and Steelhead Endorsement.",
       "release": false,
-      "through": "2026-12-31",
-      "checked": "2026-10-29"
+      "through": "2027-06-30",
+      "checked": "2026-12-11"
     }
   ];
   /* The rows for one water that still apply on `today` (YYYY-MM-DD): a row is dropped after its `through` day. */

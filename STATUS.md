@@ -128,13 +128,18 @@
 
 ## Next Up
 
-- River rules: most rows on the report rivers end Dec 31. Re-read them from the pamphlet before then.
+- River rules: re-read Dec 11 for Jan 1 (PR open, not yet published). Next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
 - Water focus for lakes needs lake outlines (NHD or WDFW) before any work starts.
 
 Everything else open lives in `TASKS.md`; run `~/bin/tasks-box.sh` for the
 current counts rather than trusting a number written here.
 
 ## Decision log
+
+### 2026-12-11 (river rules re-read for Jan 1, all nine waters)
+- Re-read every report water's pamphlet page (all still dated Oct 5) and WDFW's emergency list, because most rows ended Dec 31 (`docs/research/2026-12-11-river-rules.md`). Added the salmon rules in force from Jan 1 to Mar 31, 2027: Lower Columbia hatchery Chinook only below the I-5 Bridge (Jan to Feb and March limits), release all salmon I-5 to Bonneville, Sand Island closed to Apr 30; Cowlitz and Kalama Jan 1 to July 31 limits; Lewis Jan 1 to Apr 30; Drano Jan 1 to Mar 15 release and Mar 16 to June 30; Wind Mar 16 to June 30. Skagit and Washougal carry a "WDFW lists no salmon season here" row to June 30. Klickitat has nothing new until Apr 1.
+- Decided: no row runs past June 30, 2027, the pamphlet's end; standing rows (closed waters, endorsement, night closures) run to then instead of Dec 31. Rules starting Apr 1 or later are left for the next pass. Two lapsed Nov 30 rows (Cowlitz, Lewis) removed; the Cowlitz floating-device rule kept as its own row.
+- Tests: the Node test and `check-week.mjs` boundaries that emptied sheets in Jan/Feb moved to 2027-07-01, and a new test fails if a water has only standing rows on Jan 2. Node 258 pass, 0 fail; Python 100 OK; page check at 2027-01-02 all passed. Not published: waits on Daniel.
 
 ### 2026-11-17 (page check failures fixed, version 60)
 - `check-week.mjs` failed three checks on main. Two were the checks: the Port Angeles tide sheet asked for 3 extremes, but NOAA 9444090 has only a low and a high on Nov 17 (now 2 or more); and the reduced-transparency shading read opacity during the layer's 240 ms fade-in (0.9999), so the shading reads now wait for that animation to finish.

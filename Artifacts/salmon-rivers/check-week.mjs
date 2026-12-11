@@ -180,11 +180,11 @@ for (const scheme of ['light', 'dark']) {
       });
       await page.goto(base + '/index.html?mode=reports&river=cowlitz&today=2026-10-29', { waitUntil: 'networkidle' });
       const rl = await rulesOf();
-      check(rl.title === 'Rules for Cowlitz River' && rl.cards >= 2 && /Checked Oct 29/.test(rl.text) && rl.links === 0, `river sheet: Cowlitz shows "Rules for Cowlitz River" with ${rl.cards} cards, "Checked Oct 29" and no link inside (${rl.title}, ${rl.links} links)`);
+      check(rl.title === 'Rules for Cowlitz River' && rl.cards >= 2 && /Checked Dec 11/.test(rl.text) && rl.links === 0, `river sheet: Cowlitz shows "Rules for Cowlitz River" with ${rl.cards} cards, "Checked Dec 11" (its re-read, 2026-12-11) and no link inside (${rl.title}, ${rl.links} links)`);
       check(rl.order.length === 3 && rl.order[0] >= 0 && rl.order[0] < rl.order[1] && rl.order[1] < rl.order[2] && rl.advisory, `river sheet: Rules sit under the creel section and above "Before you go", whose WDFW line is unchanged (${rl.order.join(',')})`);
       check(/Release/.test(rl.text) && !/\bopen\b/i.test(rl.text), 'river sheet: a release-only rule carries the Release chip, and the section never says open');
       // A water with nothing in force shows no section: every row past its date (a real file), and one water with its rows removed (intercepted file).
-      await page.goto(base + '/index.html?mode=reports&river=cowlitz&today=2027-02-01', { waitUntil: 'networkidle' });
+      await page.goto(base + '/index.html?mode=reports&river=cowlitz&today=2027-07-01', { waitUntil: 'networkidle' });
       const rx = await rulesOf();
       check(rx.title === '' && rx.cards === 0 && rx.advisory, `river sheet: once every row is past its date there is no Rules section, and the advisory stays (${rx.title})`);
       const nctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
