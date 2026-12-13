@@ -34,6 +34,13 @@ final class RiverMultiPolyline: MKMultiPolyline {
 /// name rides on `MKShape.title`, which is what MapKit reads out.
 final class ProtectedAreaPolygon: MKPolygon {}
 
+/// SPIKE (not for merge): the whole world with the selected marine area cut
+/// out, drawn dark, so everything but the selection dims.
+final class SpotlightDimPolygon: MKPolygon {}
+/// SPIKE (not for merge): the selection's outline, drawn twice (dark casing
+/// under a white line).
+final class SpotlightOutlinePolygon: MKPolygon { var isCasing = false }
+
 /// Hosts `MKMapView` so MapKit can do collision-based clustering, which SwiftUI's
 /// `Map` does not expose. Everything the `Map {}` block drew is reproduced here:
 /// marine-area polygons, "MA n" labels, heat cells, site/pier pins, the user dot.
@@ -165,6 +172,8 @@ struct FishingMapRepresentable: UIViewRepresentable {
         private var mpaSignature: String?
         private var mpaOverlays: [MKOverlay] = []
         private var heatOverlays: [MKOverlay] = []
+        private var spikeOverlays: [MKOverlay] = []
+        private var spikeKey = ""
         private var riverSignature: String?
         private var riverOverlays: [MKOverlay] = []
         private var annotationSignature: String?
@@ -274,6 +283,31 @@ struct FishingMapRepresentable: UIViewRepresentable {
                     mapView.removeOverlays(areaOverlays)
                 }
                 mapView.addOverlays(areaOverlays, level: .aboveRoads)
+            }
+
+            // SPIKE: `-spikeSpotlight <area name>` dims everything but that area.
+            let args = ProcessInfo.processInfo.arguments
+            if let flag = args.firstIndex(of: "-spikeSpotlight"), flag + 1 < args.count,
+               let area = parent.areas.first(where: { $0.id == args[flag + 1] }) ?? parent.areas.first,
+               spikeKey != area.id {
+                spikeKey = area.id
+                mapView.removeOverlays(spikeOverlays)
+                let rings = area.ringGroups.compactMap { Self.overlayGeometry(for: $0)?.outer }
+                let cutouts = rings.map { MKPolygon(coordinates: $0, count: $0.count) }
+                let w = MKMapRect.world
+                let corners = [MKMapPoint(x: w.minX, y: w.minY), MKMapPoint(x: w.maxX, y: w.minY),
+                               MKMapPoint(x: w.maxX, y: w.maxY), MKMapPoint(x: w.minX, y: w.maxY)]
+                let dim = SpotlightDimPolygon(points: corners, count: 4, interiorPolygons: cutouts)
+                var outlines: [SpotlightOutlinePolygon] = []
+                for casing in [true, false] {
+                    for ring in rings {
+                        let o = SpotlightOutlinePolygon(coordinates: ring, count: ring.count)
+                        o.isCasing = casing
+                        outlines.append(o)
+                    }
+                }
+                spikeOverlays = [dim] + outlines
+                mapView.addOverlays(spikeOverlays, level: .aboveLabels)
             }
 
             let heatKey = parent.heatZones.map { "\($0.id):\($0.intensity)" }.joined(separator: ",")
@@ -396,6 +430,18 @@ struct FishingMapRepresentable: UIViewRepresentable {
                 return line
             }
             let r = MKPolygonRenderer(overlay: overlay)
+            if overlay is SpotlightDimPolygon {
+                r.fillColor = UIColor.black.withAlphaComponent(0.55)
+                r.strokeColor = .clear
+                return r
+            }
+            if let outline = overlay as? SpotlightOutlinePolygon {
+                r.fillColor = .clear
+                r.strokeColor = outline.isCasing ? UIColor.black.withAlphaComponent(0.6) : .white
+                r.lineWidth = outline.isCasing ? 5 : 2.5
+                r.lineJoin = .round
+                return r
+            }
             if overlay is ProtectedAreaPolygon {
                 // Deliberately unlike the rated fills: a hatched grey boundary
                 // states where the area is, and claims nothing about fishing.
