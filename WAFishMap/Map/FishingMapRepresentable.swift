@@ -349,7 +349,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
                 let fit = cutouts.reduce(MKMapRect.null) { $0.union($1.boundingMapRect) }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
                     mapView.setVisibleMapRect(
-                        fit, edgePadding: UIEdgeInsets(top: 150, left: 28, bottom: 170, right: 28), animated: true)
+                        fit, edgePadding: UIEdgeInsets(top: 40, left: 28, bottom: 60, right: 28), animated: true)
                 }
             }
 

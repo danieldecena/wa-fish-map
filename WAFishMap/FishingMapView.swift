@@ -116,8 +116,13 @@ struct FishingMapView: View {
         // fixed zoom that also marks the camera as user-claimed. The compass is
         // native (`showsCompass`).
         .overlay(alignment: .topTrailing) { recenterButton }
-        .safeAreaInset(edge: .top) { dateControl }
-        .safeAreaInset(edge: .bottom) { statusBar }
+        // SPIKE: both cards leave the screen while a spotlight is open.
+        .safeAreaInset(edge: .top) {
+            if !ProcessInfo.processInfo.arguments.contains("-spikeSpotlight") { dateControl }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !ProcessInfo.processInfo.arguments.contains("-spikeSpotlight") { statusBar }
+        }
         .modifier(AdaptiveDetail(item: selectedSiteBinding) { site in
             SiteDetailSheet(
                 site: site,
