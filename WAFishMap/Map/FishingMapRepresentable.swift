@@ -40,6 +40,26 @@ final class SpotlightDimPolygon: MKPolygon {}
 /// SPIKE (not for merge): the selection's outline, drawn twice (dark casing
 /// under a white line).
 final class SpotlightOutlinePolygon: MKPolygon { var isCasing = false }
+/// SPIKE: draws a drop shadow outside the shape only, then a faint brightening
+/// fill, so the selection reads as lifted off the dimmed map.
+final class SpotlightShadowRenderer: MKPolygonRenderer {
+    override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in context: CGContext) {
+        guard let path else { return }
+        context.saveGState()
+        context.addRect(rect(for: mapRect).insetBy(dx: -1, dy: -1))
+        context.addPath(path)
+        context.clip(using: .evenOdd)
+        context.setShadow(offset: CGSize(width: 0, height: 10), blur: 22,
+                          color: UIColor.black.withAlphaComponent(0.9).cgColor)
+        context.addPath(path)
+        context.setFillColor(UIColor.black.cgColor)
+        context.fillPath()
+        context.restoreGState()
+        context.addPath(path)
+        context.setFillColor(UIColor.white.withAlphaComponent(0.07).cgColor)
+        context.fillPath()
+    }
+}
 
 /// Hosts `MKMapView` so MapKit can do collision-based clustering, which SwiftUI's
 /// `Map` does not expose. Everything the `Map {}` block drew is reproduced here:
@@ -308,6 +328,11 @@ struct FishingMapRepresentable: UIViewRepresentable {
                 }
                 spikeOverlays = [dim] + outlines
                 mapView.addOverlays(spikeOverlays, level: .aboveLabels)
+                let fit = cutouts.reduce(MKMapRect.null) { $0.union($1.boundingMapRect) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                    mapView.setVisibleMapRect(
+                        fit, edgePadding: UIEdgeInsets(top: 150, left: 28, bottom: 170, right: 28), animated: true)
+                }
             }
 
             let heatKey = parent.heatZones.map { "\($0.id):\($0.intensity)" }.joined(separator: ",")
@@ -436,9 +461,10 @@ struct FishingMapRepresentable: UIViewRepresentable {
                 return r
             }
             if let outline = overlay as? SpotlightOutlinePolygon {
+                if outline.isCasing { return SpotlightShadowRenderer(overlay: overlay) }
                 r.fillColor = .clear
                 r.strokeColor = outline.isCasing ? UIColor.black.withAlphaComponent(0.6) : .white
-                r.lineWidth = outline.isCasing ? 5 : 2.5
+                r.lineWidth = 2.5
                 r.lineJoin = .round
                 return r
             }
