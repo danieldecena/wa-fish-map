@@ -194,6 +194,22 @@ struct FishingMapRepresentable: UIViewRepresentable {
         private var heatOverlays: [MKOverlay] = []
         private var spikeOverlays: [MKOverlay] = []
         private var spikeKey = ""
+        private var spikeCutouts: [MKPolygonRenderer] = []
+
+        /// SPIKE: fade every pin, cluster and label whose anchor is outside the lit area.
+        func spikeDimPins(_ mapView: MKMapView) {
+            guard !spikeCutouts.isEmpty else { return }
+            for annotation in mapView.annotations {
+                guard let view = mapView.view(for: annotation) else { continue }
+                let p = MKMapPoint(annotation.coordinate)
+                let inside = spikeCutouts.contains { $0.path?.contains($0.point(for: p)) ?? false }
+                view.alpha = inside ? 1 : 0.22
+            }
+        }
+
+        func mapView(_ mapView: MKMapView, didAdd views: [MKAnnotationView]) {
+            spikeDimPins(mapView)
+        }
         private var riverSignature: String?
         private var riverOverlays: [MKOverlay] = []
         private var annotationSignature: String?
@@ -327,6 +343,8 @@ struct FishingMapRepresentable: UIViewRepresentable {
                     }
                 }
                 spikeOverlays = [dim] + outlines
+                spikeCutouts = cutouts.map { let r = MKPolygonRenderer(polygon: $0); r.createPath(); return r }
+                spikeDimPins(mapView)
                 mapView.addOverlays(spikeOverlays, level: .aboveLabels)
                 let fit = cutouts.reduce(MKMapRect.null) { $0.union($1.boundingMapRect) }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
@@ -677,6 +695,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+            spikeDimPins(mapView)
             let center = mapView.centerCoordinate
             let distance = mapView.camera.centerCoordinateDistance
             DispatchQueue.main.async {
