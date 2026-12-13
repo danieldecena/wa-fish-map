@@ -10,6 +10,12 @@ struct FishingMapView: View {
     /// `nil` is All species (best in the area). Exact name from the guide otherwise.
     @State private var selectedSpecies: String?
     @State private var showHeat = false
+    /// SPIKE: the marine area in the spotlight; seeded by `-spikeSpotlight <area>`.
+    @State private var spotlightAreaID: String? = {
+        let args = ProcessInfo.processInfo.arguments
+        guard let flag = args.firstIndex(of: "-spikeSpotlight"), flag + 1 < args.count else { return nil }
+        return args[flag + 1]
+    }()
     @State private var showRivers = false
     /// The tapped river, by name. Overlays are not selectable the way
     /// annotations are, so the coordinator sets this from an explicit hit test.
@@ -108,21 +114,26 @@ struct FishingMapView: View {
             userMovedCamera: $userMovedCamera,
             focusRegion: $focusRegion,
             recenterRequested: $recenterRequested,
-            locationFix: location.fix
+            locationFix: location.fix,
+            spotlightAreaID: spotlightAreaID,
+            onSpotlightDismiss: { spotlightAreaID = nil }
         )
         .ignoresSafeArea()
         // Custom rather than `showsUserTrackingButton` (iOS 17+): that control
         // cycles follow/heading tracking modes, and this one is a single tap to a
         // fixed zoom that also marks the camera as user-claimed. The compass is
         // native (`showsCompass`).
-        .overlay(alignment: .topTrailing) { recenterButton }
-        // SPIKE: both cards leave the screen while a spotlight is open.
-        .safeAreaInset(edge: .top) {
-            if !ProcessInfo.processInfo.arguments.contains("-spikeSpotlight") { dateControl }
+        .overlay(alignment: .topTrailing) { if spotlightAreaID == nil { recenterButton } }
+        // SPIKE: the cards and the locate button leave the screen while a
+        // spotlight is open; a stand-in tooltip card takes their place.
+        .safeAreaInset(edge: .top) { if spotlightAreaID == nil { dateControl } }
+        .safeAreaInset(edge: .bottom) { if spotlightAreaID == nil { statusBar } }
+        .overlay(alignment: .bottom) {
+            if let id = spotlightAreaID, let area = model.marineAreas.first(where: { $0.id == id }) {
+                spotlightCard(area)
+            }
         }
-        .safeAreaInset(edge: .bottom) {
-            if !ProcessInfo.processInfo.arguments.contains("-spikeSpotlight") { statusBar }
-        }
+        .animation(.easeInOut(duration: 0.25), value: spotlightAreaID)
         .modifier(AdaptiveDetail(item: selectedSiteBinding) { site in
             SiteDetailSheet(
                 site: site,
@@ -299,6 +310,41 @@ struct FishingMapView: View {
     /// Drawn at 36pt so it stays small chrome over the map; touched at 44pt,
     /// the same split `MarkerMetrics` makes for pins. The padding shrinks by
     /// the 4pt the target grows on each side, so the drawing does not move.
+    /// SPIKE: a stand-in for the tooltip card. Real contents come from the spec.
+    private func spotlightCard(_ area: MarineArea) -> some View {
+        let count = siteAnnotations.filter {
+            MarineArea.matching(LonLat(longitude: $0.coordinate.longitude, latitude: $0.coordinate.latitude),
+                                in: model.marineAreas)?.id == area.id
+        }.count
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Marine Area \(area.areaName)").font(.headline)
+                    Text(area.areaTitle).font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 4)
+                Button {
+                    if let url = URL(string: "https://wdfw.wa.gov/fishing/regulations") { openURL(url) }
+                } label: {
+                    Image(systemName: "shield.lefthalf.filled").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("WDFW rules")
+                Button { spotlightAreaID = nil } label: {
+                    Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Close")
+            }
+            Text("\(count) access sites and piers").font(.subheadline)
+            Text("Guidance, not regulation. Check WDFW rules before you go.")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+        .padding(.leading, 14).padding(.trailing, 4).padding(.top, 6).padding(.bottom, 12)
+        .frame(width: 270, alignment: .leading)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .padding(.bottom, 12)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
     private var recenterButton: some View {
         Button {
             recenterRequested = true

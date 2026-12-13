@@ -49,14 +49,14 @@ final class SpotlightShadowRenderer: MKPolygonRenderer {
         context.addRect(rect(for: mapRect).insetBy(dx: -1, dy: -1))
         context.addPath(path)
         context.clip(using: .evenOdd)
-        context.setShadow(offset: CGSize(width: 0, height: 10), blur: 22,
-                          color: UIColor.black.withAlphaComponent(0.9).cgColor)
+        context.setShadow(offset: .zero, blur: 18,
+                          color: UIColor.white.withAlphaComponent(0.5).cgColor)
         context.addPath(path)
         context.setFillColor(UIColor.black.cgColor)
         context.fillPath()
         context.restoreGState()
         context.addPath(path)
-        context.setFillColor(UIColor.white.withAlphaComponent(0.07).cgColor)
+        context.setFillColor(UIColor.white.withAlphaComponent(0.09).cgColor)
         context.fillPath()
     }
 }
@@ -101,6 +101,9 @@ struct FishingMapRepresentable: UIViewRepresentable {
     /// The one-shot CoreLocation fix. Only a fallback for the recentre button,
     /// because it is never refreshed after launch.
     let locationFix: CLLocationCoordinate2D?
+    /// SPIKE: the marine area in the spotlight, or nil.
+    var spotlightAreaID: String? = nil
+    var onSpotlightDismiss: () -> Void = {}
 
     /// Washington's bounding box (45.5-49.1 N, 124.9-116.9 W), the same box
     /// `FishingMapView` uses to decide whether a location fix is in the state.
@@ -196,15 +199,42 @@ struct FishingMapRepresentable: UIViewRepresentable {
         private var spikeKey = ""
         private var spikeCutouts: [MKPolygonRenderer] = []
 
-        /// SPIKE: fade every pin, cluster and label whose anchor is outside the lit area.
+        private var spikeMember: [String: Bool] = [:]
+        private var spikeRestoreRect: MKMapRect?
+
+        /// SPIKE: fade every pin, cluster and label that is not part of the lit
+        /// area, and hide the faded pins' names. A site belongs by the app's own
+        /// rule (`MarineArea.matching`), so shoreline sites on land still count.
         func spikeDimPins(_ mapView: MKMapView) {
-            guard !spikeCutouts.isEmpty else { return }
+            let open = !spikeKey.isEmpty
             for annotation in mapView.annotations {
                 guard let view = mapView.view(for: annotation) else { continue }
-                let p = MKMapPoint(annotation.coordinate)
-                let inside = spikeCutouts.contains { $0.path?.contains($0.point(for: p)) ?? false }
-                view.alpha = inside ? 1 : 0.22
+                let lit = !open || spikeBelongs(annotation)
+                view.alpha = lit ? 1 : 0.22
+                if let marker = view as? MKMarkerAnnotationView {
+                    marker.titleVisibility = lit ? .adaptive : .hidden
+                }
             }
+        }
+
+        private func spikeInside(_ coordinate: CLLocationCoordinate2D) -> Bool {
+            let p = MKMapPoint(coordinate)
+            return spikeCutouts.contains { $0.path?.contains($0.point(for: p)) ?? false }
+        }
+
+        private func spikeBelongs(_ annotation: MKAnnotation) -> Bool {
+            if annotation is MKUserLocation { return true }
+            if let cluster = annotation as? MKClusterAnnotation {
+                return cluster.memberAnnotations.contains(where: spikeBelongs)
+            }
+            if let site = annotation as? SiteAnnotation {
+                if let known = spikeMember[site.id] { return known }
+                let point = LonLat(longitude: site.coordinate.longitude, latitude: site.coordinate.latitude)
+                let hit = MarineArea.matching(point, in: parent.areas)?.id == spikeKey
+                spikeMember[site.id] = hit
+                return hit
+            }
+            return spikeInside(annotation.coordinate)
         }
 
         func mapView(_ mapView: MKMapView, didAdd views: [MKAnnotationView]) {
@@ -321,36 +351,44 @@ struct FishingMapRepresentable: UIViewRepresentable {
                 mapView.addOverlays(areaOverlays, level: .aboveRoads)
             }
 
-            // SPIKE: `-spikeSpotlight <area name>` dims everything but that area.
-            let args = ProcessInfo.processInfo.arguments
-            if let flag = args.firstIndex(of: "-spikeSpotlight"), flag + 1 < args.count,
-               let area = parent.areas.first(where: { $0.id == args[flag + 1] }) ?? parent.areas.first,
-               spikeKey != area.id {
-                spikeKey = area.id
+            // SPIKE: dim everything but the area in the spotlight.
+            let wanted = parent.spotlightAreaID.flatMap { id in parent.areas.first { $0.id == id } }
+            if (wanted?.id ?? "") != spikeKey {
                 mapView.removeOverlays(spikeOverlays)
-                let rings = area.ringGroups.compactMap { Self.overlayGeometry(for: $0)?.outer }
-                let cutouts = rings.map { MKPolygon(coordinates: $0, count: $0.count) }
-                let w = MKMapRect.world
-                let corners = [MKMapPoint(x: w.minX, y: w.minY), MKMapPoint(x: w.maxX, y: w.minY),
-                               MKMapPoint(x: w.maxX, y: w.maxY), MKMapPoint(x: w.minX, y: w.maxY)]
-                let dim = SpotlightDimPolygon(points: corners, count: 4, interiorPolygons: cutouts)
-                var outlines: [SpotlightOutlinePolygon] = []
-                for casing in [true, false] {
-                    for ring in rings {
-                        let o = SpotlightOutlinePolygon(coordinates: ring, count: ring.count)
-                        o.isCasing = casing
-                        outlines.append(o)
+                spikeOverlays = []
+                spikeCutouts = []
+                spikeMember = [:]
+                spikeKey = wanted?.id ?? ""
+                if let area = wanted {
+                    let rings = area.ringGroups.compactMap { Self.overlayGeometry(for: $0)?.outer }
+                    let cutouts = rings.map { MKPolygon(coordinates: $0, count: $0.count) }
+                    let w = MKMapRect.world
+                    let corners = [MKMapPoint(x: w.minX, y: w.minY), MKMapPoint(x: w.maxX, y: w.minY),
+                                   MKMapPoint(x: w.maxX, y: w.maxY), MKMapPoint(x: w.minX, y: w.maxY)]
+                    let dim = SpotlightDimPolygon(points: corners, count: 4, interiorPolygons: cutouts)
+                    var outlines: [SpotlightOutlinePolygon] = []
+                    for casing in [true, false] {
+                        for ring in rings {
+                            let o = SpotlightOutlinePolygon(coordinates: ring, count: ring.count)
+                            o.isCasing = casing
+                            outlines.append(o)
+                        }
                     }
+                    spikeOverlays = [dim] + outlines
+                    spikeCutouts = cutouts.map { let r = MKPolygonRenderer(polygon: $0); r.createPath(); return r }
+                    mapView.addOverlays(spikeOverlays, level: .aboveLabels)
+                    let fit = cutouts.reduce(MKMapRect.null) { $0.union($1.boundingMapRect) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+                        guard let self, self.spikeKey == area.id else { return }
+                        if self.spikeRestoreRect == nil { self.spikeRestoreRect = mapView.visibleMapRect }
+                        mapView.setVisibleMapRect(
+                            fit, edgePadding: UIEdgeInsets(top: 70, left: 28, bottom: 230, right: 28), animated: true)
+                    }
+                } else if let back = spikeRestoreRect {
+                    spikeRestoreRect = nil
+                    mapView.setVisibleMapRect(back, animated: true)
                 }
-                spikeOverlays = [dim] + outlines
-                spikeCutouts = cutouts.map { let r = MKPolygonRenderer(polygon: $0); r.createPath(); return r }
                 spikeDimPins(mapView)
-                mapView.addOverlays(spikeOverlays, level: .aboveLabels)
-                let fit = cutouts.reduce(MKMapRect.null) { $0.union($1.boundingMapRect) }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-                    mapView.setVisibleMapRect(
-                        fit, edgePadding: UIEdgeInsets(top: 40, left: 28, bottom: 60, right: 28), animated: true)
-                }
             }
 
             let heatKey = parent.heatZones.map { "\($0.id):\($0.intensity)" }.joined(separator: ",")
@@ -380,6 +418,14 @@ struct FishingMapRepresentable: UIViewRepresentable {
         private static let tapTolerancePoints: CGFloat = 22
 
         @objc func riverTap(_ recognizer: UITapGestureRecognizer) {
+            // SPIKE: a tap on the dimmed map closes the spotlight.
+            if !spikeKey.isEmpty, let mapView = recognizer.view as? MKMapView {
+                let at = recognizer.location(in: mapView)
+                if let hit = mapView.hitTest(at, with: nil),
+                   hit is MKAnnotationView || hit.superview is MKAnnotationView { return }
+                if !spikeInside(mapView.convert(at, toCoordinateFrom: mapView)) { parent.onSpotlightDismiss() }
+                return
+            }
             guard parent.showRivers, !parent.rivers.isEmpty,
                   let mapView = recognizer.view as? MKMapView else { return }
             let point = recognizer.location(in: mapView)
@@ -474,7 +520,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
             }
             let r = MKPolygonRenderer(overlay: overlay)
             if overlay is SpotlightDimPolygon {
-                r.fillColor = UIColor.black.withAlphaComponent(0.55)
+                r.fillColor = UIColor.black.withAlphaComponent(0.62)
                 r.strokeColor = .clear
                 return r
             }
@@ -482,7 +528,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
                 if outline.isCasing { return SpotlightShadowRenderer(overlay: overlay) }
                 r.fillColor = .clear
                 r.strokeColor = outline.isCasing ? UIColor.black.withAlphaComponent(0.6) : .white
-                r.lineWidth = 2.5
+                r.lineWidth = 1.5
                 r.lineJoin = .round
                 return r
             }
