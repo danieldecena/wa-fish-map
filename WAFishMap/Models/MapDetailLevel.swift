@@ -23,7 +23,10 @@ enum MapDetailLevel {
 
     /// The overlay is forced on wherever pins are hidden, so pulling back never
     /// yields a blank map. The user's own toggle still wins everywhere else.
-    static func showsHeat(userEnabled: Bool, atCameraDistance distance: Double) -> Bool {
-        userEnabled || !showsPins(atCameraDistance: distance)
+    /// `enabled` is the app-wide switch: off hides it at every distance,
+    /// including the forced-on far view.
+    static func showsHeat(userEnabled: Bool, atCameraDistance distance: Double,
+                          enabled: Bool = MapLayers.heatEnabled) -> Bool {
+        enabled && (userEnabled || !showsPins(atCameraDistance: distance))
     }
 }

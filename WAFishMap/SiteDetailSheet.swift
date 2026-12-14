@@ -203,6 +203,9 @@ struct GuidanceFooter: View {
             if let updated = guide?.updated {
                 Text("Guidance updated \(updated)").font(.caption2).foregroundStyle(DS.Ink.fineprint)
             }
+            // The map's colour key lives here since the bottom card went: this
+            // footer is on every detail sheet.
+            RatingLegend()
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -213,6 +216,28 @@ struct GuidanceFooter: View {
                     in: RoundedRectangle(cornerRadius: DS.Surface.advisoryRadius))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("guidanceFooter")
+    }
+}
+
+/// Compact color key for the marker ratings.
+struct RatingLegend: View {
+    var body: some View {
+        HStack(spacing: 10) {
+            ForEach([FishingRating.excellent, .good, .fair, .poor], id: \.rawValue) { r in
+                HStack(spacing: 3) {
+                    Circle().fill(r.color).frame(width: 8, height: 8)
+                    Text(r.label).font(DS.TypeScale.legend).foregroundStyle(.secondary)
+                }
+            }
+            HStack(spacing: 3) {
+                Circle().fill(.gray).frame(width: 8, height: 8)
+                Text("No data").font(DS.TypeScale.legend).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Map key: red Prime, orange Good, yellow Fair, blue Slow, gray No data. "
+            + "A pin with a small warning badge means the season may be closed, verify with WDFW; "
+            + "a faded pin is closed.")
     }
 }
 

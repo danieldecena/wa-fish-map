@@ -9,6 +9,12 @@ final class FishingMapModel {
     var protectedAreas: [ProtectedArea] = []
     var statusMessage = "Loading…"
     var isLoading = true
+    /// True once the live WDFW fetch has landed. The fallbacks (offline sample,
+    /// total failure) leave it false.
+    private(set) var isLive = false
+    /// The status line is only worth screen space while loading or when the data
+    /// is not the full live set: the offline sample, a failed load, no piers.
+    var showsStatusLine: Bool { isLoading || !isLive || !piersLoaded }
     var selectedSiteID: AccessSite.ID?
     /// A river for the view to open on launch. Set only under a UI test, because
     /// the river selection is view state the model cannot reach directly.
@@ -221,6 +227,7 @@ final class FishingMapModel {
             indexSitesToAreas()
             indexWaterbodies()
             statusMessage = "Washington · \(accessSites.count) access sites · live WDFW data"
+            isLive = true
         } catch {
             do {
                 try loadFromBundle(bundle: bundle)

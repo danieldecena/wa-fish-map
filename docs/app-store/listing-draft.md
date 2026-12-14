@@ -49,7 +49,6 @@ Features
 • Statewide marine areas and access sites from WDFW
 • Species filter and plan date that recolor the map
 • Tides, buoys, and USGS river conditions where available
-• Heat overlay for density of well-timed spots
 • Offline curated guide when the network is down
 
 Washington waters only. Always confirm seasons and limits with WDFW.
@@ -70,7 +69,7 @@ How to review
 1. Launch the app. Location is optional; declining still shows the whole state. Outside Washington the map opens statewide: zoom in on Puget Sound (Seattle/Tacoma) to see colored pins.
 2. Tap any colored pin to open its detail sheet: what's biting now, best months, tides (marine sites), river flow (gauged rivers), sunrise/sunset, and Apple Weather wind and rain for the planned hour.
 3. Tap "All species" at the top to filter, or the date and time pills to plan another day. Pins recolor.
-4. In the bottom bar, "Rivers" draws river lines and "Heat" shows the density of well-timed spots.
+4. In the top card, "Rivers" draws river lines and the (i) button opens the guidance note with a link to WDFW. The rating colour key is on every detail sheet, in the "Before you go" section.
 
 Data and scope
 - Access sites, marine areas and lakes come from public Washington Department of Fish and Wildlife (WDFW) map services; tides from NOAA; river flow from USGS; weather from WeatherKit. The app is not affiliated with or endorsed by WDFW.

@@ -80,7 +80,18 @@ final class MapChromeUITests: XCTestCase {
         assertReportsState("riversToggle")
     }
 
-    func testHeatToggleReportsItsState() {
-        assertReportsState("heatToggle")
+    /// Heat is hidden app-wide by `MapLayers.heatEnabled`. The Rivers control is
+    /// the control: it must be found where Heat would sit, or a query that
+    /// matches nothing would pass this.
+    func testHeatToggleIsAbsentWhileHeatIsHidden() {
+        let app = launch()
+        dismissSheet(app)
+        XCTAssertTrue(element(app, "riversToggle").waitForExistence(timeout: 30),
+                      "riversToggle never appeared. On screen: \(Self.labels(app))")
+        XCTAssertFalse(element(app, "heatToggle").exists, "Heat is hidden but heatToggle is on screen.")
+    }
+
+    func testHeatToggleReportsItsState() throws {
+        throw XCTSkip("Heat is hidden by MapLayers.heatEnabled; run this when the switch is turned on.")
     }
 }

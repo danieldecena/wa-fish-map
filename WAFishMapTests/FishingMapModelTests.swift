@@ -208,6 +208,7 @@ struct FishingMapModelTests {
         await model.load(client: Boom(), bundle: bundle)
         #expect(model.accessSites.map(\.facilityName).contains("Boston Harbor"))
         #expect(model.statusMessage.contains("offline"))
+        #expect(model.showsStatusLine)
     }
 
     @Test func truncatedResponseIsRejectedNotPartiallyDecoded() throws {
@@ -311,6 +312,7 @@ struct FailedReadTests {
         await model.load(client: LayerClient(marine: Self.oneArea, sites: Self.empty), bundle: bundle)
         #expect(!model.statusMessage.contains("0 access sites"))
         #expect(model.statusMessage.contains("offline"))
+        #expect(model.showsStatusLine)
     }
 
     /// The known-good half: the same client with a real site layer stays live.
@@ -320,6 +322,7 @@ struct FailedReadTests {
         await model.load(client: LayerClient(marine: Self.oneArea, sites: Self.oneSite, mpa: Self.oneMPA, piers: Self.onePier),
                          bundle: bundle)
         #expect(model.statusMessage.contains("1 access sites · live"))
+        #expect(!model.showsStatusLine)
         #expect(model.piersLoaded)
         #expect(!model.statusMessage.contains("piers unavailable"))
         #expect(model.protectedAreasLoaded)
@@ -340,6 +343,7 @@ struct FailedReadTests {
         await model.load(client: LayerClient(marine: Self.oneArea, sites: Self.oneSite, mpa: Self.oneMPA, piers: nil),
                          bundle: bundle)
         #expect(!model.piersLoaded)
+        #expect(model.showsStatusLine)
         #expect(model.statusMessage.contains("piers unavailable"))
     }
 
