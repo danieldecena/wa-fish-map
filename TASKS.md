@@ -1,6 +1,16 @@
 ## Tasks
 - [x] Depth shading layer (version 50)
 - [x] Water focus for marine areas (version 49)
+- [ ] [you] Review and merge PR 162 (heat hidden, bottom card removed)
+- [ ] [you] Decide: show pins in the statewide view now heat is hidden
+- [x] Run the UI test suite on PR 162 (19 run, 16 pass, 3 skipped, 0 fail)
+- [x] Check the new top card in light mode and at large text (fixed)
+- [ ] Check the new top card on iPad (one simulator at a time on this Mac)
+- [ ] Spotlight: build plan Tasks 1-19 (plans/2026-12-13-spotlight-selection)
+- [ ] Reshoot App Store screenshots (no Heat, no bottom card)
+- [ ] Fix sheet title bleed-through (row text shows behind the title)
+- [ ] Check Kingston Public Pier's marine area against WDFW's boundary
+- [ ] Update the spotlight mockup canvas to the 2026-12-13 decisions
 - [ ] Water focus for lakes (needs outlines from NHD or WDFW)
 - [ ] Read the river rules on the live map (a re-verify is running)
 - [ ] Puget Sound river reports: repeat the sourcing pass (spec 2026-10-26-puget-river-reports) when new shop or guide reports appear; a river is added only with a report at most 21 days old (Skagit added 2026-10-26 on the Confluence Fly Shop's Oct 10 report; replace it when a fresher one appears). First pass: docs/research/2026-10-26-puget-river-reports.md. Last pass 2026-12-11 (docs/research/2026-12-11-river-reports.md; reports now lapse after 21 days, so repeat before the Dec 5 ratings pass Dec 26): next, the Confluence November report and the Thursday Guide’s Forecast summary.

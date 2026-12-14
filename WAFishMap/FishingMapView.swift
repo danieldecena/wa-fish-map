@@ -116,8 +116,12 @@ struct FishingMapView: View {
         // fixed zoom that also marks the camera as user-claimed. The compass is
         // native (`showsCompass`).
         .overlay(alignment: .topTrailing) { recenterButton }
-        .safeAreaInset(edge: .top) { dateControl }
-        .safeAreaInset(edge: .bottom) { statusBar }
+        .safeAreaInset(edge: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                dateControl
+                notices
+            }
+        }
         .modifier(AdaptiveDetail(item: selectedSiteBinding) { site in
             SiteDetailSheet(
                 site: site,
@@ -353,21 +357,41 @@ struct FishingMapView: View {
             HStack(spacing: 10) {
                 planPicker
                 speciesMenu
+                riversToggle
+                if MapLayers.heatEnabled { heatToggle }
                 Spacer(minLength: 4)
                 timeOfDayHint
                 nowButton
+                infoButton
             }
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 10) {
                     planPicker
                     Spacer(minLength: 4)
                     nowButton
+                    infoButton
                 }
                 HStack(spacing: 10) {
                     speciesMenu
+                    riversToggle
+                    if MapLayers.heatEnabled { heatToggle }
                     Spacer(minLength: 4)
                     timeOfDayHint
                 }
+            }
+            // At accessibility text sizes two rows run off both edges, so
+            // each wide control takes a row of its own.
+            VStack(alignment: .leading, spacing: 6) {
+                planPicker
+                HStack(spacing: 10) {
+                    nowButton
+                    infoButton
+                    Spacer(minLength: 4)
+                    timeOfDayHint
+                }
+                speciesMenu
+                riversToggle
+                if MapLayers.heatEnabled { heatToggle }
             }
         }
         .font(DS.TypeScale.legend)
@@ -465,9 +489,71 @@ struct FishingMapView: View {
         .controlSize(.small)
     }
 
-    private var statusBar: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
+    /// Toggle, not button: the on-state is a fill, and assistive tech can read
+    /// whether the layer is showing.
+    private var riversToggle: some View {
+        Toggle(isOn: $showRivers) {
+            Label("Rivers", systemImage: "water.waves")
+                .font(DS.TypeScale.control)
+        }
+        .toggleStyle(LayerToggleStyle(onFill: DS.Chrome.riversOn))
+        .fixedSize()
+        .accessibilityIdentifier("riversToggle")
+    }
+
+    private var heatToggle: some View {
+        Toggle(isOn: $showHeat) {
+            Label("Heat", systemImage: showHeat ? "flame.fill" : "flame")
+                .font(DS.TypeScale.control)
+        }
+        // The overlay's violet family: orange is the Good rating.
+        .toggleStyle(LayerToggleStyle(onFill: DS.Chrome.heatOn))
+        .fixedSize()
+        .accessibilityIdentifier("heatToggle")
+    }
+
+    private var infoButton: some View {
+        Button { showDisclaimer.toggle() } label: {
+            Image(systemName: "info.circle")
+                .font(.body)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("About this guidance")
+        .accessibilityHint("Opens guidance disclaimer and WDFW link")
+        .accessibilityIdentifier("guidanceInfoButton")
+        .popover(isPresented: $showDisclaimer, arrowEdge: .top) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Tap a launch for what's biting. Guidance only — verify seasons in the Fish Washington app.")
+                    .font(.caption)
+                // Was a permanent line in the header. It belongs where
+                // someone has asked for an explanation.
+                Label(timeOfDay.lightHint, systemImage: timeOfDay.symbol)
+                    .font(.caption)
+                    .foregroundStyle(timeOfDay.isPrimeLight ? .green : .secondary)
+                Text("Not for navigation or safety decisions.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let urlString = model.guide?.wdfwURL, let url = URL(string: urlString) {
+                    Link(destination: url) {
+                        Label("Verify seasons & limits at WDFW", systemImage: "exclamationmark.shield")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .accessibilityIdentifier("wdfwLink")
+                }
+            }
+            .padding()
+            .frame(maxWidth: 280)
+            .presentationCompactAdaptation(.popover)
+        }
+    }
+
+    /// Under the top card, and only when there is something to say: the load
+    /// is still running, the data is not the full live set, or location is off.
+    @ViewBuilder private var notices: some View {
+        if model.showsStatusLine {
+            HStack(spacing: 6) {
                 if model.isLoading {
                     ProgressView()
                         .controlSize(.mini)
@@ -475,81 +561,36 @@ struct FishingMapView: View {
                 Text(model.statusMessage)
                     .font(DS.TypeScale.legend)
                     .foregroundStyle(.secondary)
-                Spacer()
-                // Toggles, not buttons: the on-state is a fill, and assistive
-                // tech can read whether the layer is showing.
-                Toggle(isOn: $showRivers) {
-                    Label("Rivers", systemImage: "water.waves")
-                        .font(DS.TypeScale.control)
-                }
-                .toggleStyle(LayerToggleStyle(onFill: DS.Chrome.riversOn))
-                .accessibilityIdentifier("riversToggle")
-                Toggle(isOn: $showHeat) {
-                    Label("Heat", systemImage: showHeat ? "flame.fill" : "flame")
-                        .font(DS.TypeScale.control)
-                }
-                // The overlay's violet family: orange is the Good rating.
-                .toggleStyle(LayerToggleStyle(onFill: DS.Chrome.heatOn))
-                .accessibilityIdentifier("heatToggle")
-                Button { showDisclaimer.toggle() } label: {
-                    Image(systemName: "info.circle")
-                        .font(.body)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel("About this guidance")
-                .accessibilityHint("Opens guidance disclaimer and WDFW link")
-                .accessibilityIdentifier("guidanceInfoButton")
-                .popover(isPresented: $showDisclaimer, arrowEdge: .bottom) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Tap a launch for what's biting. Guidance only — verify seasons in the Fish Washington app.")
-                            .font(.caption)
-                        // Was a permanent line in the header. It belongs where
-                        // someone has asked for an explanation.
-                        Label(timeOfDay.lightHint, systemImage: timeOfDay.symbol)
-                            .font(.caption)
-                            .foregroundStyle(timeOfDay.isPrimeLight ? .green : .secondary)
-                        Text("Not for navigation or safety decisions.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        if let urlString = model.guide?.wdfwURL, let url = URL(string: urlString) {
-                            Link(destination: url) {
-                                Label("Verify seasons & limits at WDFW", systemImage: "exclamationmark.shield")
-                                    .font(.caption.weight(.semibold))
-                            }
-                            .accessibilityIdentifier("wdfwLink")
-                        }
-                    }
-                    .padding()
-                    .frame(maxWidth: 280)
-                    .presentationCompactAdaptation(.popover)
-                }
             }
-            if location.isDenied {
-                Button {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        openURL(url)
-                    }
-                } label: {
-                    Label("Location is off — turn it on in Settings", systemImage: "location.slash")
-                        .font(DS.TypeScale.legend)
-                }
-                .buttonStyle(.borderless)
-            }
-            // Follows what is actually drawn, not the toggle: zoomed out the
-            // overlay is forced on, and a rating legend over a heat map lies.
-            if heatVisible {
-                HeatLegend()
-            } else {
-                RatingLegend()
-            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .background(.regularMaterial, in: Capsule())
+            .padding(.horizontal, sizeClass == .regular ? 12 : 8)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 10)
-        .frame(maxWidth: sizeClass == .regular ? 460 : .infinity, alignment: .leading)
-        .modifier(GlassCard())
-        .padding(sizeClass == .regular ? 12 : 8)
+        // Follows what is drawn, not the toggle: a rating legend over a heat
+        // map lies. Never true while `MapLayers.heatEnabled` is off.
+        if heatVisible {
+            HeatLegend()
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+                .background(.regularMaterial, in: Capsule())
+                .padding(.horizontal, sizeClass == .regular ? 12 : 8)
+        }
+        if location.isDenied {
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
+            } label: {
+                Label("Location is off — turn it on in Settings", systemImage: "location.slash")
+                    .font(DS.TypeScale.legend)
+            }
+            .buttonStyle(.borderless)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .background(.regularMaterial, in: Capsule())
+            .padding(.horizontal, sizeClass == .regular ? 12 : 8)
+        }
     }
 }
 
@@ -587,28 +628,6 @@ private struct HeatLegend: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Heat map key: darker cells have more well-rated spots")
-    }
-}
-
-/// Compact color key for the marker ratings.
-private struct RatingLegend: View {
-    var body: some View {
-        HStack(spacing: 10) {
-            ForEach([FishingRating.excellent, .good, .fair, .poor], id: \.rawValue) { r in
-                HStack(spacing: 3) {
-                    Circle().fill(r.color).frame(width: 8, height: 8)
-                    Text(r.label).font(DS.TypeScale.legend).foregroundStyle(.secondary)
-                }
-            }
-            HStack(spacing: 3) {
-                Circle().fill(.gray).frame(width: 8, height: 8)
-                Text("No data").font(DS.TypeScale.legend).foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Map key: red Prime, orange Good, yellow Fair, blue Slow, gray No data. "
-            + "A pin with a small warning badge means the season may be closed, verify with WDFW; "
-            + "a faded pin is closed.")
     }
 }
 
