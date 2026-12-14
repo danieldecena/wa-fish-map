@@ -347,7 +347,7 @@ struct FishingMapView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: below ? .topLeading : .bottomLeading)
         .padding(.leading, x)
         .padding(.top, below ? pin.point.y + 6 : 0)
-        .padding(.bottom, below ? 0 : size.height - pin.point.y + 46)
+        .padding(.bottom, below ? 0 : size.height - pin.point.y + 90)
     }
 
     /// SPIKE: a stand-in for the tooltip card. Real contents come from the spec.
