@@ -37,6 +37,13 @@ final class ProtectedAreaPolygon: MKPolygon {}
 /// SPIKE (not for merge): the whole world with the selected marine area cut
 /// out, drawn dark, so everything but the selection dims.
 final class SpotlightDimPolygon: MKPolygon {}
+/// SPIKE: the member pin tapped inside a spotlight, and where it is on screen.
+struct SpotlightPin: Equatable {
+    let id: String
+    let title: String
+    let detail: String
+    var point: CGPoint
+}
 /// SPIKE (not for merge): the selection's outline, drawn twice (dark casing
 /// under a white line).
 final class SpotlightOutlinePolygon: MKPolygon { var isCasing = false }
@@ -104,6 +111,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
     /// SPIKE: the marine area in the spotlight, or nil.
     var spotlightAreaID: String? = nil
     var onSpotlightDismiss: () -> Void = {}
+    var onSpotlightPin: (SpotlightPin?) -> Void = { _ in }
 
     /// Washington's bounding box (45.5-49.1 N, 124.9-116.9 W), the same box
     /// `FishingMapView` uses to decide whether a location fix is in the state.
@@ -200,6 +208,22 @@ struct FishingMapRepresentable: UIViewRepresentable {
         private var spikeCutouts: [MKPolygonRenderer] = []
 
         private var spikeMember: [String: Bool] = [:]
+        private var spikePin: SiteAnnotation?
+
+        /// SPIKE: tell the view which member pin is open and where it sits.
+        private func spikeReportPin(_ mapView: MKMapView) {
+            let pin = spikePin.map { site in
+                SpotlightPin(id: site.id, title: site.title ?? "",
+                             detail: "\(site.kind.spokenName) · \(site.rating?.label ?? "No data")",
+                             point: mapView.convert(site.coordinate, toPointTo: mapView))
+            }
+            let report = parent.onSpotlightPin
+            DispatchQueue.main.async { report(pin) }
+        }
+
+        func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+            if spikePin != nil { spikeReportPin(mapView) }
+        }
         private var spikeRestoreRect: MKMapRect?
 
         /// SPIKE: fade every pin, cluster and label that is not part of the lit
@@ -359,6 +383,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
                 spikeCutouts = []
                 spikeMember = [:]
                 spikeKey = wanted?.id ?? ""
+                if let open = spikePin { spikePin = nil; mapView.deselectAnnotation(open, animated: false); spikeReportPin(mapView) }
                 if let area = wanted {
                     let rings = area.ringGroups.compactMap { Self.overlayGeometry(for: $0)?.outer }
                     let cutouts = rings.map { MKPolygon(coordinates: $0, count: $0.count) }
@@ -666,6 +691,12 @@ struct FishingMapRepresentable: UIViewRepresentable {
                 return
             }
             guard !isSyncingSelection else { return }
+            // SPIKE: inside a spotlight a pin opens a tooltip beside it, not the sheet.
+            if !spikeKey.isEmpty, let site = view.annotation as? SiteAnnotation {
+                spikePin = site
+                spikeReportPin(mapView)
+                return
+            }
             if let site = view.annotation as? SiteAnnotation {
                 appliedSelectionID = site.id
                 parent.selectedID = site.id
@@ -674,6 +705,11 @@ struct FishingMapRepresentable: UIViewRepresentable {
 
         func mapView(_ mapView: MKMapView, didDeselect view: MKAnnotationView) {
             guard !isSyncingSelection, let site = view.annotation as? SiteAnnotation else { return }
+            if spikePin?.id == site.id {
+                spikePin = nil
+                spikeReportPin(mapView)
+                return
+            }
             // MapKit also deselects when it recycles the view of a pin that has
             // scrolled off screen. Panning the selected pin out of frame is not
             // the user closing the sheet, so only an on-screen deselect counts.

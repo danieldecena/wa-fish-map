@@ -10,6 +10,7 @@ struct FishingMapView: View {
     /// `nil` is All species (best in the area). Exact name from the guide otherwise.
     @State private var selectedSpecies: String?
     @State private var showHeat = false
+    @State private var spotlightPin: SpotlightPin?
     /// SPIKE: the marine area in the spotlight; seeded by `-spikeSpotlight <area>`.
     @State private var spotlightAreaID: String? = {
         let args = ProcessInfo.processInfo.arguments
@@ -116,7 +117,8 @@ struct FishingMapView: View {
             recenterRequested: $recenterRequested,
             locationFix: location.fix,
             spotlightAreaID: spotlightAreaID,
-            onSpotlightDismiss: { spotlightAreaID = nil }
+            onSpotlightDismiss: { spotlightAreaID = nil },
+            onSpotlightPin: { spotlightPin = $0 }
         )
         .ignoresSafeArea()
         // Custom rather than `showsUserTrackingButton` (iOS 17+): that control
@@ -133,7 +135,15 @@ struct FishingMapView: View {
                 spotlightCard(area)
             }
         }
+        .overlay {
+            if let pin = spotlightPin {
+                GeometryReader { geo in spotlightPinTip(pin, in: geo.size) }
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
+        }
         .animation(.easeInOut(duration: 0.25), value: spotlightAreaID)
+        .animation(.easeOut(duration: 0.16), value: spotlightPin?.id)
         .modifier(AdaptiveDetail(item: selectedSiteBinding) { site in
             SiteDetailSheet(
                 site: site,
@@ -310,6 +320,36 @@ struct FishingMapView: View {
     /// Drawn at 36pt so it stays small chrome over the map; touched at 44pt,
     /// the same split `MarkerMetrics` makes for pins. The padding shrinks by
     /// the 4pt the target grows on each side, so the drawing does not move.
+    /// SPIKE: the tooltip that hovers beside a member pin, with a pointer aimed
+    /// at it. Below the pin when the pin is in the upper half, above otherwise.
+    private func spotlightPinTip(_ pin: SpotlightPin, in size: CGSize) -> some View {
+        let width: CGFloat = 220
+        let below = pin.point.y < size.height * 0.45
+        let x = min(max(pin.point.x - width / 2, 10), size.width - width - 10)
+        let pointerX = min(max(pin.point.x - x, 22), width - 22)
+        let pointer = Image(systemName: "triangle.fill")
+            .font(.system(size: 11))
+            .rotationEffect(.degrees(below ? 0 : 180))
+            .foregroundStyle(Color(.secondarySystemBackground))
+            .frame(width: width, alignment: .leading)
+            .offset(x: pointerX - 7)
+        let card = VStack(alignment: .leading, spacing: 2) {
+            Text(pin.title).font(.subheadline.weight(.semibold)).lineLimit(2)
+            Text(pin.detail).font(.footnote).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .frame(width: width, alignment: .leading)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+        return VStack(spacing: -3) {
+            if below { pointer; card } else { card; pointer }
+        }
+        .shadow(color: .black.opacity(0.45), radius: 10, y: 4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: below ? .topLeading : .bottomLeading)
+        .padding(.leading, x)
+        .padding(.top, below ? pin.point.y + 6 : 0)
+        .padding(.bottom, below ? 0 : size.height - pin.point.y + 46)
+    }
+
     /// SPIKE: a stand-in for the tooltip card. Real contents come from the spec.
     private func spotlightCard(_ area: MarineArea) -> some View {
         let count = siteAnnotations.filter {
