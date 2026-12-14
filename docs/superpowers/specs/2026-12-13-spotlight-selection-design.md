@@ -189,8 +189,10 @@ pair and never repeat each other:
   as a large title; the header shows the area it belongs to as the way back.
 
 The area stays lit and the pin takes MapKit's selected (enlarged) state.
-Tapping lit water does the same as the back arrow. The docked card's close
-dismisses everything.
+The docked card shows the area whenever no pin is selected: the back arrow,
+a tap on lit water, or anything else that deselects the pin returns it to the
+area's card and closes the tooltip. The docked card's close dismisses
+everything.
 
 ## Feel
 
