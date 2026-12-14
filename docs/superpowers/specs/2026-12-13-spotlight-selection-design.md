@@ -1,6 +1,9 @@
 # WA Fish Map — Spotlight selection and the tooltip card
 
-Design spec, 2026-12-13. Status: **draft for Daniel's review. No code written.**
+Design spec, 2026-12-13. Status: **updated on the Mac the same day after a
+simulator test; awaiting Daniel's yes. No app code on this branch.** The test
+build is the throwaway branch `spike/spotlight-dim` (launch option
+`-spikeSpotlight <area>`), never to be merged.
 
 Scope is the iOS app. Mockups: https://claude.ai/artifact/TX9yFjB44B9ATXs5T6viP8
 (six frames: area dark, river, single pin, pin inside a lit area, area light,
@@ -12,11 +15,10 @@ References: the Washington Fishing Map page
 Marine Area 9 selected), and Daniel's screenshots of TestFlight build 1.0 (10)
 on 2026-12-13: the dark map and the Redondo Pier sheet.
 
-Written without the repo linked. Statements about the app's code come from
-the STATUS.md snapshot of 2026-10-20. Before planning, read CLAUDE.md,
-STATUS.md and TASKS.md in the repo and check the MapKit notes below against
-the real map code. This file lives in the Claude project only until it is
-committed on a branch.
+First written in a phone chat without the repo. The MapKit section and the
+decisions below were then checked against the real map code and a simulator
+run. `docs/HANDOFF-2026-12-13.md` holds the history; where it and this file
+differ, this file wins.
 
 ## Why
 
@@ -47,6 +49,28 @@ wants to know.
 8. While a card is open it **replaces the bottom card** (status line, Rivers,
    Heat, legend).
 
+## Decisions on the Mac (Daniel, 2026-12-13, after the simulator test)
+
+These replace the phone chat's "later decisions" in the handoff.
+
+9. The reference is the web map's water focus, on the native iOS map with a
+   native feel. The background is **dimmed, not blurred** (MapKit cannot blur
+   part of itself).
+10. The camera **zooms to fit the selection** on the page.
+11. While a selection is open the **top card, the bottom card and the locate
+    button all leave the screen**. The card replaces them.
+12. Pins that are not part of the selection are **dimmed** and lose their names.
+13. The outline is **thin** (1.5 pt in the test) with a soft glow outside it.
+    A drop shadow does not show on the dark map. The 14 percent enlargement
+    from the phone chat is dropped: MapKit cannot scale part of the basemap.
+14. **Two cards, two places.** An area, river or lake selection shows its card
+    **docked at the bottom, narrow** (270 pt in the test). A **pin tapped
+    inside a lit selection** shows a small **tooltip that hovers over the
+    spotlight beside the pin**, with a pointer aimed at it. The area stays lit
+    and its card stays docked.
+15. Highway badges stay. MapKit's standard map has no switch for road labels;
+    outside the selection they sit under the dim.
+
 ## The rule
 
 One selection at a time. Selecting anything does five things, always in the
@@ -56,17 +80,18 @@ same way:
 2. Keeps the selection's shape lit, with the white outline.
 3. Promotes its members (the sites that belong to it).
 4. Fits the camera so the shape sits above the card.
-5. Shows the tooltip card in place of the bottom card.
+5. Shows the selection's card and removes the top card, the bottom card and
+   the locate button.
 
-Dismissing (the card's close button, or a tap on empty map) undoes all five
-and brings the bottom card back.
+Dismissing (the card's close button, or a tap on the dimmed map) undoes all
+five and brings the cards and the locate button back.
 
 ## Lit shape and members, by type
 
 | Selected | Lit shape | Members |
 | --- | --- | --- |
 | Marine area | The area polygon, cut out of the dim. White outline on a dark casing. | Sites the model already matches to the area (containment, else nearest edge within 150 m). |
-| Lake | The lake polygon, same treatment. If the app has no polygon for a lake, a clear circle that encloses its ramps. | The lake's sites from the curated `waterbodySites` list. |
+| Lake | A clear circle that encloses its ramps. The app bundles lake points only (`Resources/lakes.json`), no outlines. | The lake's sites from the curated `waterbodySites` list. |
 | River | The river line, redrawn above the dim in white on a dark casing. No hole. | Launches and piers within 150 m of the line (`River.nearest`). |
 | Pin | The pin, drawn above the dim with a white selection ring, inside a small clear circle. | Itself. |
 
@@ -93,14 +118,25 @@ site that loses keeps its marker and is still tappable.
 
 ## The tooltip card
 
-A miniature glass card (the design system's GlassCard) that floats inset at
-the bottom of the map, in the bottom card's place. It replaces the detail
-sheet for every selection type.
+Two forms, one content model. Both are the design system's GlassCard and
+both replace the detail sheet; the sheet never opens while a selection is lit.
+
+- **Selection card** (area, river, lake, or a pin selected on its own):
+  docked at the bottom centre, narrow, clear of Apple's "Legal" link, which
+  must stay visible.
+- **Pin tooltip** (a member pin tapped inside a lit selection): hovers beside
+  the pin with a pointer. Above the pin when the pin is in the lower part of
+  the screen, below it otherwise, shifted sideways to stay on screen, and it
+  follows the pin as the map moves. Placement is a pure function of the pin's
+  screen point, the screen size and the tooltip size, unit-tested. Member
+  names the tooltip would cover are hidden while it is open. Tapping lit
+  water closes the tooltip and keeps the selection.
 
 **Size and behaviour**
 
-- Inset 8 pt from the screen edges, above the bottom safe area. About a
-  quarter of the screen tall at default text size.
+- Selection card: about 270 pt wide, above the bottom safe area, about a
+  quarter of the screen tall at default text size. Pin tooltip: about 220 pt
+  wide and as short as its page allows.
 - It never scrolls and never expands into a sheet. Content that does not fit
   goes on another page.
 - The map stays fully interactive around it.
@@ -134,16 +170,17 @@ sheet for every selection type.
    text, the guidance-updated date, Directions in Maps for a site. Always
    present, always last.
 
-**Pin inside a lit area.** The card swaps to the site. A back arrow in the
-header returns to the area's card. The area stays lit and the pin takes the
-selection ring. Close dismisses everything.
+**Pin inside a lit area.** The pin tooltip opens beside the pin and carries
+the site's pages. The area's card stays docked, so no back arrow is needed.
+The area stays lit and the pin takes MapKit's selected (enlarged) state.
+The docked card's close dismisses everything.
 
 ## Feel
 
 Timings are the Motion tokens the page already uses.
 
 - **Select:** light selection haptic. Dim fades in over 240 ms (`dur-layer`,
-  ease-out). The bottom card cross-fades to the tooltip card over 200 ms
+  ease-out). The top and bottom cards cross-fade to the selection card over 200 ms
   (`dur-base`). Selection ring pops in 160 ms (`dur-pop`).
 - **Camera:** eases over 400 ms (`dur-camera`, ease-in-out) to fit the lit
   shape in the map region above the card, with 24 pt padding. If the shape
@@ -153,8 +190,8 @@ Timings are the Motion tokens the page already uses.
   pager stay still.
 - **Switch selection:** the card stays in place and its content cross-fades;
   the dim does not flash off and on.
-- **Dismiss:** card and dim fade out over 200 ms, the bottom card returns.
-  No haptic. The camera stays.
+- **Dismiss:** card and dim fade out over 200 ms, the cards return.
+  No haptic. Camera on dismiss is an open item (see below).
 - **Reduce Motion:** the camera jumps instead of easing; pages and the card
   cross-fade.
 - **Increase Contrast:** thicker outline, stronger dim, opaque card.
@@ -204,7 +241,7 @@ Timings are the Motion tokens the page already uses.
 - The light-appearance accent on the card must clear 4.5:1 as text; the
   mockup uses a darker blue than the system tint for that reason.
 
-## MapKit approach (to verify against the code)
+## MapKit approach (checked against the code and the simulator, 2026-12-13)
 
 - **Dim with a hole:** one polygon overlay covering the state and beyond,
   with the selected shape as its interior polygon. The app already draws
@@ -214,9 +251,18 @@ Timings are the Motion tokens the page already uses.
 - **Pins:** member and non-member strength set on the annotation views.
 - **Card:** a SwiftUI view layered over the map, not a system sheet, so the
   map keeps taking touches without any sheet configuration.
-- Unknown until the repo is read: whether marine areas are tappable today,
-  whether lake polygons are bundled, how the muted basemap interacts with an
-  extra dim, and how the iPad inspector should relate to the card.
+- The map is a UIKit `MKMapView` in `Map/FishingMapRepresentable.swift`. The
+  dim (world polygon with the selection's rings as holes, black at 62 percent
+  in dark), the outline and the glow are overlays at `.aboveLabels` and track
+  pan and zoom with no lag.
+- Marine areas are **not tappable today**; only pins (`didSelect`) and rivers
+  (the `riverTap` gesture) are. Area hit-testing is new work on that gesture.
+- Membership uses `MarineArea.matching`, not point-in-outline: shoreline sites
+  sit on land just outside the water outline.
+- A faded marker's name is hidden with `titleVisibility = .hidden`.
+- Still unknown: light appearance, rivers, lakes and lone pins (untested);
+  how the muted basemap (Rivers or Heat on) combines with the dim; and how
+  the iPad inspector relates to the card.
 
 ## Testing
 
@@ -245,7 +291,11 @@ Timings are the Motion tokens the page already uses.
 
 ## Open items
 
-- Daniel's review of the six mockup frames.
+- Camera on dismiss: stay where the fit left it (this spec's first draft) or
+  return to where it was before (what the test build does).
+- Kingston Public Pier sits on Area 9's edge but the app's rule assigns it to
+  Area 10, so it fades when Area 9 is lit. Correct or not.
+- The mockup canvas still shows the phone-chat design and is now out of date.
 - Where the species note goes now that it is off the card (dropped, or behind
   a tap on the species page).
 - A river sheet and a Heat-on screenshot from build 10.
@@ -253,7 +303,6 @@ Timings are the Motion tokens the page already uses.
 
 ## Order of work
 
-1. Daniel approves the mockups and this spec.
-2. With the Mac linked: read the repo, run the app in the simulator, correct
-   the MapKit section, write the implementation plan, then a branch and a PR
-   into main. Daniel merges.
+1. Daniel approves this spec.
+2. Implementation plan in `docs/superpowers/plans/`, approved by Daniel.
+3. Build on a branch, PR into main. Daniel merges.
