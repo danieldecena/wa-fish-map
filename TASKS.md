@@ -3,8 +3,9 @@
 - [x] Water focus for marine areas (version 49)
 - [ ] [you] Review and merge PR 162 (heat hidden, bottom card removed)
 - [ ] [you] Decide: show pins in the statewide view now heat is hidden
-- [ ] Run the UI test suite on PR 162
-- [ ] Check the new top card in light mode, on a small phone and on iPad
+- [x] Run the UI test suite on PR 162 (19 run, 16 pass, 3 skipped, 0 fail)
+- [x] Check the new top card in light mode and at large text (fixed)
+- [ ] Check the new top card on iPad (one simulator at a time on this Mac)
 - [ ] Spotlight: build plan Tasks 1-19 (plans/2026-12-13-spotlight-selection)
 - [ ] Reshoot App Store screenshots (no Heat, no bottom card)
 - [ ] Fix sheet title bleed-through (row text shows behind the title)
