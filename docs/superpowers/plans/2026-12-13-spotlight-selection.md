@@ -34,6 +34,14 @@ Found while reading the code (not in the spec):
     small corner button opening a menu with all three. Blocks Task 0b, and
     Task 8 (which then hides that button, not the bottom card).
 
+**Answered by Daniel, 2026-12-13 (spec decisions 17 to 19):** D1 return to
+where it was. D2 leave Kingston with Area 10. D4 note dropped. D7 option (a).
+D9 same floating cards on iPad. D11 leave it until seen in the simulator.
+D12: the colour key and the disclaimer go in the detail card (Rules and
+sources page); the Rivers switch moves to the top card (Claude's call, to
+confirm); Task 0b builds that instead of a corner button, and must reword the
+App Review notes to say where the key now is.
+
 ## Global Constraints
 
 - Ratings are always also written as a word. Colour alone never carries a rating (also on the tooltip and the glance rows).

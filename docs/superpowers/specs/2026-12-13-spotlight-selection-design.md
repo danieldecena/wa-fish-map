@@ -80,15 +80,27 @@ These replace the phone chat's "later decisions" in the handoff.
     parked with the switch.
 
 17. **The bottom card is removed from the map** (Daniel, 2026-12-13), not
-    only during a selection. Its Heat button goes with decision 16. Its other
-    three jobs need a new home, because the project's rules still need them:
-    the Rivers switch, the colour key (a rating colour must always have its
-    word) and the info button that opens the guidance disclaimer. Proposed,
-    not yet confirmed: one small round button in a bottom corner that opens a
-    short menu holding all three. The status line ("477 access sites, live
+    only during a selection. Its Heat button goes with decision 16. The
+    **colour key and the guidance disclaimer move into the detail card**
+    (Daniel): they live on its Rules and sources page, reached from the
+    shield button on every page. The status line ("477 access sites, live
     WDFW data") shows only when something is wrong: loading, offline, or
     sample data. The App Review notes and the UI tests that find the legend,
     the Rivers switch or the disclaimer on the bottom card change with it.
+    Two consequences to confirm with Daniel: (a) the **Rivers switch** cannot
+    live only in a card that appears after a tap, so it moves to the top card
+    beside the species picker (Claude's call, unconfirmed); (b) with nothing
+    selected the bare map shows rating colours with **no key on screen**. The
+    word for a colour is one tap away on any pin, and VoiceOver already
+    speaks it, but this is weaker than today and the App Review notes must
+    say where the key is.
+18. **The camera returns to where it was** when the selection closes (Daniel,
+    "maybe return"). Lakes: a ramp tap selects that pin only until lake
+    outlines exist. iPad: the same floating cards as iPhone. The species note
+    stays off the card. Kingston Public Pier is left with Area 10 as the
+    app's rule has it; check against WDFW's boundary when convenient.
+19. Statewide view with heat hidden: left as it is (area fills, no pins past
+    400 km) until Daniel has seen it in the simulator; he was unsure.
 
 ## The rule
 
@@ -227,8 +239,8 @@ Timings are the Motion tokens the page already uses.
   pager stay still.
 - **Switch selection:** the card stays in place and its content cross-fades;
   the dim does not flash off and on.
-- **Dismiss:** card and dim fade out over 200 ms, the cards return.
-  No haptic. Camera on dismiss is an open item (see below).
+- **Dismiss:** card and dim fade out over 200 ms, the top card returns.
+  No haptic. The camera eases back to where it was before the selection.
 - **Reduce Motion:** the camera jumps instead of easing; pages and the card
   cross-fade.
 - **Increase Contrast:** thicker outline, stronger dim, opaque card.
@@ -328,8 +340,6 @@ Timings are the Motion tokens the page already uses.
 
 ## Open items
 
-- Camera on dismiss: stay where the fit left it (this spec's first draft) or
-  return to where it was before (what the test build does).
 - Kingston Public Pier sits on Area 9's edge but the app's rule assigns it to
   Area 10, so it fades when Area 9 is lit. Correct or not.
 - The mockup canvas still shows the phone-chat design and is now out of date.
