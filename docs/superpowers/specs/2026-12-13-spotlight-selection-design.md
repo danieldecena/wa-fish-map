@@ -79,6 +79,17 @@ These replace the phone chat's "later decisions" in the handoff.
     deleted. Tests and App Store screenshots that show Heat are updated or
     parked with the switch.
 
+17. **The bottom card is removed from the map** (Daniel, 2026-12-13), not
+    only during a selection. Its Heat button goes with decision 16. Its other
+    three jobs need a new home, because the project's rules still need them:
+    the Rivers switch, the colour key (a rating colour must always have its
+    word) and the info button that opens the guidance disclaimer. Proposed,
+    not yet confirmed: one small round button in a bottom corner that opens a
+    short menu holding all three. The status line ("477 access sites, live
+    WDFW data") shows only when something is wrong: loading, offline, or
+    sample data. The App Review notes and the UI tests that find the legend,
+    the Rivers switch or the disclaimer on the bottom card change with it.
+
 ## The rule
 
 One selection at a time. Selecting anything does five things, always in the
