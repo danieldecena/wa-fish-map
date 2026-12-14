@@ -72,6 +72,13 @@ These replace the phone chat's "later decisions" in the handoff.
 15. Highway badges stay. MapKit's standard map has no switch for road labels;
     outside the selection they sit under the dim.
 
+16. **The heat map is hidden across the whole app for now** (Daniel,
+    2026-12-13), for a cleaner map: no Heat button, no heat squares at any
+    zoom (today they are forced on in the far-out statewide view), no density
+    legend. The code stays behind one switch so it can come back; nothing is
+    deleted. Tests and App Store screenshots that show Heat are updated or
+    parked with the switch.
+
 ## The rule
 
 One selection at a time. Selecting anything does five things, always in the
