@@ -24,7 +24,12 @@ import Foundation
 /// "forecast doesn't reach that date" state can be put on screen on demand.
 /// Added for App Review 5.2.5 (2026-09-24), which opened exactly that state.
 ///
-/// Deliberately not a general test harness: five arguments.
+/// `-uiTestingSelect area:9 | river | river:id | lake | lake:id | pin | pinInArea:9`
+/// preselects a spotlight selection so a test starts with a card open instead
+/// of synthesising a map tap. An id that is not there is the consumer's to
+/// resolve; this file only reads the argument.
+///
+/// Deliberately not a general test harness: six arguments.
 enum UITestSeam {
     static var isActive: Bool {
         ProcessInfo.processInfo.arguments.contains("-uiTesting")
@@ -56,6 +61,41 @@ enum UITestSeam {
 
     enum Detail: String {
         case site, pier, river
+    }
+
+    enum Selection: Equatable {
+        case area(String)
+        case river(String?)
+        case lake(String?)
+        case pin
+        case pinInArea(String)
+    }
+
+    /// The selection from `-uiTestingSelect`, or `nil` when unset or unrecognised.
+    static var selection: Selection? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let flag = args.firstIndex(of: "-uiTestingSelect") else { return nil }
+        return parse(args[safe: flag + 1])
+    }
+
+    /// Pure so tests need no launch arguments. Anything unrecognised, a missing
+    /// id where one is required, and an empty id all read as unset, the same
+    /// typo rule as `planMonth`. An id is any non-empty text: whether it names a
+    /// real area, river or lake is for the selection model, which already
+    /// returns nil for an unknown one.
+    static func parse(_ raw: String?) -> Selection? {
+        guard let raw else { return nil }
+        let parts = raw.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        let id = parts.count == 2 ? String(parts[1]) : nil
+        if let id, id.isEmpty { return nil }
+        switch (parts.first.map(String.init), id) {
+        case ("area", let id?): return .area(id)
+        case ("river", _): return .river(id)
+        case ("lake", _): return .lake(id)
+        case ("pin", nil): return .pin
+        case ("pinInArea", let id?): return .pinInArea(id)
+        default: return nil
+        }
     }
 
     /// A pinned camera from `-uiTestingRegion lat,lon,span`, or `nil`.
