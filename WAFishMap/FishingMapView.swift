@@ -379,6 +379,20 @@ struct FishingMapView: View {
                     timeOfDayHint
                 }
             }
+            // At accessibility text sizes two rows run off both edges, so
+            // each wide control takes a row of its own.
+            VStack(alignment: .leading, spacing: 6) {
+                planPicker
+                HStack(spacing: 10) {
+                    nowButton
+                    infoButton
+                    Spacer(minLength: 4)
+                    timeOfDayHint
+                }
+                speciesMenu
+                riversToggle
+                if MapLayers.heatEnabled { heatToggle }
+            }
         }
         .font(DS.TypeScale.legend)
         .controlSize(.small)
