@@ -127,10 +127,16 @@ both replace the detail sheet; the sheet never opens while a selection is lit.
 - **Pin tooltip** (a member pin tapped inside a lit selection): hovers beside
   the pin with a pointer. Above the pin when the pin is in the lower part of
   the screen, below it otherwise, shifted sideways to stay on screen, and it
-  follows the pin as the map moves. Placement is a pure function of the pin's
-  screen point, the screen size and the tooltip size, unit-tested. Member
-  names the tooltip would cover are hidden while it is open. Tapping lit
-  water closes the tooltip and keeps the selection.
+  follows the pin as the map moves. **It never covers a pin** (Daniel,
+  2026-12-13): it stays near its own pin and takes the nearest position
+  (above, below, left or right, then shifted along that side) whose rectangle
+  overlaps no visible pin or cluster, lit or dimmed, and not the docked card.
+  If no position is clear it takes the one covering the fewest pins, never a
+  lit one before a dimmed one. Placement is a pure function of the pin's
+  screen point, the other pins' screen rectangles, the screen size and the
+  tooltip size, unit-tested. Member names the tooltip would cover are hidden
+  while it is open. Tapping lit water closes the tooltip and keeps the
+  selection.
 
 **Size and behaviour**
 
