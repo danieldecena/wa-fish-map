@@ -67,7 +67,8 @@ These replace the phone chat's "later decisions" in the handoff.
     **docked at the bottom, narrow** (270 pt in the test). A **pin tapped
     inside a lit selection** shows a small **tooltip that hovers over the
     spotlight beside the pin**, with a pointer aimed at it. The area stays lit
-    and its card stays docked.
+    and the docked card switches to that site's details, complementing the
+    tooltip.
 15. Highway badges stay. MapKit's standard map has no switch for road labels;
     outside the selection they sit under the dim.
 
@@ -176,10 +177,20 @@ both replace the detail sheet; the sheet never opens while a selection is lit.
    text, the guidance-updated date, Directions in Maps for a site. Always
    present, always last.
 
-**Pin inside a lit area.** The pin tooltip opens beside the pin and carries
-the site's pages. The area's card stays docked, so no back arrow is needed.
+**Pin inside a lit area** (Daniel, 2026-12-13). The two cards work as a
+pair and never repeat each other:
+
+- The **pin tooltip** opens beside the pin and stays short: the site's name,
+  its type and its rating as a word. It is a label, with no pages.
+- The **docked card switches from the area to that site's details**: the
+  site's pages (At a glance, one per species, Conditions, Rules and sources),
+  with the shield and close buttons. A back arrow in its header returns it
+  to the area's card and closes the tooltip. The site's name is not repeated
+  as a large title; the header shows the area it belongs to as the way back.
+
 The area stays lit and the pin takes MapKit's selected (enlarged) state.
-The docked card's close dismisses everything.
+Tapping lit water does the same as the back arrow. The docked card's close
+dismisses everything.
 
 ## Feel
 
