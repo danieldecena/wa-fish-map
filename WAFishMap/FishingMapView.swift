@@ -11,6 +11,8 @@ struct FishingMapView: View {
     @State private var selectedSpecies: String?
     @State private var showHeat = false
     @State private var spotlightPin: SpotlightPin?
+    @State private var spotlightDeselectTick = 0
+    @State private var spotlightPage = 0
     /// SPIKE: the marine area in the spotlight; seeded by `-spikeSpotlight <area>`.
     @State private var spotlightAreaID: String? = {
         let args = ProcessInfo.processInfo.arguments
@@ -118,7 +120,11 @@ struct FishingMapView: View {
             locationFix: location.fix,
             spotlightAreaID: spotlightAreaID,
             onSpotlightDismiss: { spotlightAreaID = nil },
-            onSpotlightPin: { spotlightPin = $0 }
+            onSpotlightPin: { pin in
+                if pin?.id != spotlightPin?.id { spotlightPage = 0 }
+                spotlightPin = pin
+            },
+            spotlightDeselectTick: spotlightDeselectTick
         )
         .ignoresSafeArea()
         // Custom rather than `showsUserTrackingButton` (iOS 17+): that control
@@ -320,66 +326,117 @@ struct FishingMapView: View {
     /// Drawn at 36pt so it stays small chrome over the map; touched at 44pt,
     /// the same split `MarkerMetrics` makes for pins. The padding shrinks by
     /// the 4pt the target grows on each side, so the drawing does not move.
-    /// SPIKE: the tooltip that hovers beside a member pin, with a pointer aimed
-    /// at it. Below the pin when the pin is in the upper half, above otherwise.
-    private func spotlightPinTip(_ pin: SpotlightPin, in size: CGSize) -> some View {
-        let width: CGFloat = 220
-        let below = pin.point.y < size.height * 0.45
-        let x = min(max(pin.point.x - width / 2, 10), size.width - width - 10)
-        let pointerX = min(max(pin.point.x - x, 22), width - 22)
-        let pointer = Image(systemName: "triangle.fill")
-            .font(.system(size: 11))
-            .rotationEffect(.degrees(below ? 0 : 180))
-            .foregroundStyle(Color(.secondarySystemBackground))
-            .frame(width: width, alignment: .leading)
-            .offset(x: pointerX - 7)
-        let card = VStack(alignment: .leading, spacing: 2) {
-            Text(pin.title).font(.subheadline.weight(.semibold)).lineLimit(2)
-            Text(pin.detail).font(.footnote).foregroundStyle(.secondary)
+    /// SPIKE: where the pin tooltip goes. Nearest spot beside the pin that
+    /// covers no other pin, the open pin itself or the docked card; if none is
+    /// clear, the spot covering the fewest pins.
+    static func spotlightTipFrame(pin: CGPoint, obstacles: [CGRect], screen: CGSize, tip: CGSize) -> CGRect {
+        let own = CGRect(x: pin.x - 42, y: pin.y - 92, width: 84, height: 100)
+        let safe = CGRect(x: 10, y: 60, width: screen.width - 20, height: screen.height - 60 - 190)
+        var candidates: [CGRect] = []
+        for dx in [0, -60, 60, -110, 110] as [CGFloat] {
+            candidates.append(CGRect(x: pin.x - tip.width / 2 + dx, y: own.minY - 8 - tip.height, width: tip.width, height: tip.height))
+            candidates.append(CGRect(x: pin.x - tip.width / 2 + dx, y: pin.y + 22, width: tip.width, height: tip.height))
         }
-        .padding(.horizontal, 12).padding(.vertical, 10)
-        .frame(width: width, alignment: .leading)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-        return VStack(spacing: -3) {
-            if below { pointer; card } else { card; pointer }
+        for dy in [0, -40, 40] as [CGFloat] {
+            candidates.append(CGRect(x: own.minX - 8 - tip.width, y: own.midY - tip.height / 2 + dy, width: tip.width, height: tip.height))
+            candidates.append(CGRect(x: own.maxX + 8, y: own.midY - tip.height / 2 + dy, width: tip.width, height: tip.height))
         }
-        .shadow(color: .black.opacity(0.45), radius: 10, y: 4)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: below ? .topLeading : .bottomLeading)
-        .padding(.leading, x)
-        .padding(.top, below ? pin.point.y + 6 : 0)
-        .padding(.bottom, below ? 0 : size.height - pin.point.y + 90)
+        let onScreen = candidates.filter { safe.contains($0) }
+        let pool = onScreen.isEmpty ? [candidates[0]] : onScreen
+        func hits(_ r: CGRect) -> Int { obstacles.filter { $0.intersects(r) }.count + (own.intersects(r) ? 5 : 0) }
+        return pool.min { hits($0) < hits($1) } ?? candidates[0]
     }
 
-    /// SPIKE: a stand-in for the tooltip card. Real contents come from the spec.
+    /// SPIKE: the short label that hovers beside a member pin.
+    private func spotlightPinTip(_ pin: SpotlightPin, in size: CGSize) -> some View {
+        let tip = CGSize(width: 200, height: 58)
+        let frame = Self.spotlightTipFrame(pin: pin.point, obstacles: pin.obstacles, screen: size, tip: tip)
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(pin.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+            Text(pin.detail).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+        }
+        .padding(.horizontal, 12)
+        .frame(width: tip.width, height: tip.height, alignment: .leading)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.18), lineWidth: 1))
+        .shadow(color: .black.opacity(0.45), radius: 10, y: 4)
+        .position(x: frame.midX, y: frame.midY)
+    }
+
+    /// SPIKE: the docked card. Shows the area, or the open pin's details with
+    /// a way back. Page contents are stand-ins; real ones come from the spec.
     private func spotlightCard(_ area: MarineArea) -> some View {
         let count = siteAnnotations.filter {
             MarineArea.matching(LonLat(longitude: $0.coordinate.longitude, latitude: $0.coordinate.latitude),
                                 in: model.marineAreas)?.id == area.id
         }.count
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 0) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Marine Area \(area.areaName)").font(.headline)
-                    Text(area.areaTitle).font(.subheadline).foregroundStyle(.secondary)
+        let pin = spotlightPin
+        let pages: [(String, String)] = pin == nil
+            ? [("At a glance", "\(count) access sites and piers"),
+               ("Conditions", "Tides for this area go here"),
+               ("Rules and sources", "Guidance, not regulation. Check WDFW rules before you go.")]
+            : [("What's biting", pin!.detail),
+               ("Species", "One page per species, with its month ribbon"),
+               ("Conditions", "Tides, daylight and weather go here"),
+               ("Rules and sources", "Guidance, not regulation. Check WDFW rules before you go.")]
+        let page = min(spotlightPage, pages.count - 1)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 0) {
+                if pin != nil {
+                    Button { spotlightDeselectTick += 1 } label: {
+                        Label("Marine Area \(area.areaName)", systemImage: "chevron.left")
+                            .font(.subheadline.weight(.semibold)).frame(height: 44)
+                    }
+                    .accessibilityLabel("Back to Marine Area \(area.areaName)")
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Marine Area \(area.areaName)").font(.headline)
+                        Text(area.areaTitle).font(.subheadline).foregroundStyle(.secondary)
+                    }
                 }
                 Spacer(minLength: 4)
-                Button {
-                    if let url = URL(string: "https://wdfw.wa.gov/fishing/regulations") { openURL(url) }
-                } label: {
+                Button { spotlightPage = pages.count - 1 } label: {
                     Image(systemName: "shield.lefthalf.filled").frame(width: 44, height: 44)
                 }
-                .accessibilityLabel("WDFW rules")
+                .accessibilityLabel("WDFW rules and guidance")
                 Button { spotlightAreaID = nil } label: {
                     Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Close")
             }
-            Text("\(count) access sites and piers").font(.subheadline)
-            Text("Guidance, not regulation. Check WDFW rules before you go.")
-                .font(.footnote).foregroundStyle(.secondary)
+            Text(pages[page].0).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            Text(pages[page].1).font(.subheadline).frame(minHeight: 40, alignment: .topLeading)
+            if page == pages.count - 1 {
+                HStack(spacing: 8) {
+                    ForEach([("Prime", Color.red), ("Good", .orange), ("Fair", .yellow), ("Slow", .blue)], id: \.0) { item in
+                        HStack(spacing: 3) {
+                            Circle().fill(item.1).frame(width: 8, height: 8)
+                            Text(item.0).font(.caption2)
+                        }
+                    }
+                }
+            }
+            HStack(spacing: 0) {
+                Button { spotlightPage = (page + pages.count - 1) % pages.count } label: {
+                    Image(systemName: "chevron.left").frame(width: 44, height: 36)
+                }
+                .accessibilityLabel("Previous page")
+                Spacer()
+                HStack(spacing: 6) {
+                    ForEach(0..<pages.count, id: \.self) { i in
+                        Circle().fill(i == page ? Color.primary : Color.secondary.opacity(0.4)).frame(width: 6, height: 6)
+                    }
+                }
+                .accessibilityLabel("Page \(page + 1) of \(pages.count)")
+                Spacer()
+                Button { spotlightPage = (page + 1) % pages.count } label: {
+                    Image(systemName: "chevron.right").frame(width: 44, height: 36)
+                }
+                .accessibilityLabel("Next page")
+            }
         }
-        .padding(.leading, 14).padding(.trailing, 4).padding(.top, 6).padding(.bottom, 12)
-        .frame(width: 270, alignment: .leading)
+        .padding(.leading, 14).padding(.trailing, 4).padding(.top, 4).padding(.bottom, 4)
+        .frame(width: 280, alignment: .leading)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
         .padding(.bottom, 12)
         .transition(.move(edge: .bottom).combined(with: .opacity))

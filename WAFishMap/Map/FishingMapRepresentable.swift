@@ -43,6 +43,8 @@ struct SpotlightPin: Equatable {
     let title: String
     let detail: String
     var point: CGPoint
+    /// Screen rectangles of every other visible pin and cluster.
+    var obstacles: [CGRect] = []
 }
 /// SPIKE (not for merge): the selection's outline, drawn twice (dark casing
 /// under a white line).
@@ -112,6 +114,8 @@ struct FishingMapRepresentable: UIViewRepresentable {
     var spotlightAreaID: String? = nil
     var onSpotlightDismiss: () -> Void = {}
     var onSpotlightPin: (SpotlightPin?) -> Void = { _ in }
+    /// SPIKE: bumped by the card's back arrow to deselect the open pin.
+    var spotlightDeselectTick = 0
 
     /// Washington's bounding box (45.5-49.1 N, 124.9-116.9 W), the same box
     /// `FishingMapView` uses to decide whether a location fix is in the state.
@@ -188,6 +192,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
         context.coordinator.syncRivers(mapView)
         context.coordinator.syncAnnotations(mapView)
         context.coordinator.syncSelection(mapView)
+        context.coordinator.spikeSyncDeselect(mapView)
         context.coordinator.applyFocusRegionIfNeeded(mapView)
         context.coordinator.applyRecenterIfNeeded(mapView)
     }
@@ -209,13 +214,28 @@ struct FishingMapRepresentable: UIViewRepresentable {
 
         private var spikeMember: [String: Bool] = [:]
         private var spikePin: SiteAnnotation?
+        private var spikeTick = 0
+
+        func spikeSyncDeselect(_ mapView: MKMapView) {
+            guard parent.spotlightDeselectTick != spikeTick else { return }
+            spikeTick = parent.spotlightDeselectTick
+            if let open = spikePin { mapView.deselectAnnotation(open, animated: true) }
+        }
 
         /// SPIKE: tell the view which member pin is open and where it sits.
         private func spikeReportPin(_ mapView: MKMapView) {
             let pin = spikePin.map { site in
-                SpotlightPin(id: site.id, title: site.title ?? "",
-                             detail: "\(site.kind.spokenName) · \(site.rating?.label ?? "No data")",
-                             point: mapView.convert(site.coordinate, toPointTo: mapView))
+                let others = mapView.annotations.compactMap { other -> CGRect? in
+                    guard other !== site, !(other is MKUserLocation),
+                          other is SiteAnnotation || other is MKClusterAnnotation,
+                          let view = mapView.view(for: other), view.alpha > 0 else { return nil }
+                    let frame = view.convert(view.bounds, to: mapView)
+                    return mapView.bounds.intersects(frame) ? frame : nil
+                }
+                return SpotlightPin(id: site.id, title: site.title ?? "",
+                                    detail: "\(site.kind.spokenName) · \(site.rating?.label ?? "No data")",
+                                    point: mapView.convert(site.coordinate, toPointTo: mapView),
+                                    obstacles: others)
             }
             let report = parent.onSpotlightPin
             DispatchQueue.main.async { report(pin) }
