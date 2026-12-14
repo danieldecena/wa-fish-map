@@ -35,7 +35,7 @@ struct MapCoordinatorTests {
         focusRegion: MKCoordinateRegion? = nil,
         showRivers: Bool? = nil,
         spotlight: SpotlightState? = nil,
-        selectedRiverID: Binding<River.ID?> = .constant(nil),
+        selectedID: Binding<String?> = .constant(nil),
         onSelect: @escaping (SpotlightSelection) -> Void = { _ in },
         onDismissSelection: @escaping () -> Void = {}
     ) -> FishingMapRepresentable {
@@ -52,8 +52,7 @@ struct MapCoordinatorTests {
             showHeat: !heatZones.isEmpty,
             showAreaLabels: false,
             pointsOfInterest: [],
-            selectedID: .constant(nil),
-            selectedRiverID: selectedRiverID,
+            selectedID: selectedID,
             cameraDistance: .constant(0),
             cameraCenter: .constant(LonLat(longitude: -122.5, latitude: 47.5)),
             userMovedCamera: .constant(userMovedCamera),
@@ -85,7 +84,6 @@ struct MapCoordinatorTests {
             showRivers: false, showHeat: false, showAreaLabels: false,
             pointsOfInterest: [],
             selectedID: .constant(nil),
-            selectedRiverID: .constant(nil),
             cameraDistance: .constant(0),
             cameraCenter: .constant(LonLat(longitude: -122.5, latitude: 47.5)),
             userMovedCamera: userMovedCamera,
@@ -369,7 +367,6 @@ struct MapCoordinatorTests {
     private final class TapLog {
         var selections: [SpotlightSelection] = []
         var dismissals = 0
-        var riverID: River.ID?
     }
 
     /// The tap's point on screen for a coordinate, on a map framed around the
@@ -391,7 +388,6 @@ struct MapCoordinatorTests {
     ) -> FishingMapRepresentable.Coordinator {
         FishingMapRepresentable.Coordinator(Self.representable(
             areas: areas, rivers: rivers, showRivers: showRivers, spotlight: spotlight,
-            selectedRiverID: Binding(get: { log.riverID }, set: { log.riverID = $0 }),
             onSelect: { log.selections.append($0) },
             onDismissSelection: { log.dismissals += 1 }))
     }
@@ -407,8 +403,6 @@ struct MapCoordinatorTests {
         // The fixture river rises 0.2 deg east and north; the area spans 0.1.
         coordinator.route(tapAt: Self.screenPoint(mapView, lon: -122.45, lat: 47.55), in: mapView)
         #expect(log.selections == [.river("Skagit River")])
-        // The existing river sheet still opens off the same tap.
-        #expect(log.riverID == "Skagit River")
         #expect(log.dismissals == 0)
     }
 
@@ -418,7 +412,6 @@ struct MapCoordinatorTests {
         let coordinator = Self.tapCoordinator(log, areas: [Self.tapArea], rivers: [Self.tapRiver], showRivers: false)
         coordinator.route(tapAt: Self.screenPoint(mapView, lon: -122.45, lat: 47.55), in: mapView)
         #expect(log.selections == [.area("10")])
-        #expect(log.riverID == nil)
     }
 
     @Test func aTapOnLandSelectsNothing() {
@@ -429,7 +422,6 @@ struct MapCoordinatorTests {
         #expect(log.selections.isEmpty && log.dismissals == 0)
     }
 
-    /// Only the unit tests reach this branch until the view holds a selection.
     @Test func withASelectionOpenATapOnTheDimmedMapDismissesAndOneInsideTheLitShapeDoesNothing() {
         let mapView = Self.tappableMap()
         let log = TapLog()
@@ -437,11 +429,11 @@ struct MapCoordinatorTests {
         let coordinator = Self.tapCoordinator(log, areas: [Self.tapArea], rivers: [Self.tapRiver],
                                               showRivers: true, spotlight: state)
         coordinator.route(tapAt: Self.screenPoint(mapView, lon: -122.45, lat: 47.55), in: mapView)
-        #expect(log.selections.isEmpty && log.dismissals == 0 && log.riverID == nil)
+        #expect(log.selections.isEmpty && log.dismissals == 0)
 
         coordinator.route(tapAt: Self.screenPoint(mapView, lon: -122.3, lat: 47.7), in: mapView)
         #expect(log.dismissals == 1)
-        #expect(log.selections.isEmpty && log.riverID == nil)
+        #expect(log.selections.isEmpty)
     }
 
     // MARK: The recentre button goes to where the user is now
@@ -465,5 +457,78 @@ struct MapCoordinatorTests {
 
     @Test func theRecentreHasNowhereToGoWithNoLocationAtAll() {
         #expect(FishingMapRepresentable.Coordinator.recenterCoordinate(live: nil, fix: nil) == nil)
+    }
+
+    // MARK: A deselect is not a decision
+
+    private final class PinBox {
+        var id: String?
+        var writes = 0
+        init(_ id: String?) { self.id = id }
+        var binding: Binding<String?> {
+            Binding(get: { self.id }, set: { self.id = $0; self.writes += 1 })
+        }
+    }
+
+    /// A map with one selected pin on screen, and a coordinator holding it.
+    private static func selectedPin(_ box: PinBox)
+        -> (map: MKMapView, pin: SiteAnnotation, coordinator: FishingMapRepresentable.Coordinator) {
+        let mapView = tappableMap()
+        let pin = SiteAnnotation(site: site("A", lon: -122.45, lat: 47.55), rating: nil)
+        mapView.addAnnotation(pin)
+        box.id = pin.id
+        let coordinator = FishingMapRepresentable.Coordinator(
+            representable(annotations: [pin], selectedID: box.binding))
+        coordinator.syncSelection(mapView)
+        return (mapView, pin, coordinator)
+    }
+
+    /// Lets the main-queue work a delegate callback scheduled run first.
+    private static func settle() async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+    }
+
+    @Test func aDeselectOfAVisiblePinNeverWritesTheSelection() {
+        let box = PinBox(nil)
+        let (mapView, pin, coordinator) = Self.selectedPin(box)
+        mapView.deselectAnnotation(pin, animated: false)
+        coordinator.mapView(mapView, didDeselect: MKAnnotationView(annotation: pin, reuseIdentifier: nil))
+        #expect(box.writes == 0 && box.id == pin.id)
+    }
+
+    @Test func aPinMapKitDroppedIsSelectedAgainOnceTheTapHasSettled() async {
+        let box = PinBox(nil)
+        let (mapView, pin, coordinator) = Self.selectedPin(box)
+        mapView.deselectAnnotation(pin, animated: false)
+        coordinator.mapView(mapView, didDeselect: MKAnnotationView(annotation: pin, reuseIdentifier: nil))
+        await Self.settle()
+        #expect(mapView.selectedAnnotations.contains { $0 === pin })
+        // Re-selecting is the map following the view, not a new user selection.
+        #expect(box.writes == 0 && box.id == pin.id)
+    }
+
+    @Test func aPinTheTapRouterDismissedStaysDeselected() async {
+        let box = PinBox(nil)
+        let (mapView, pin, coordinator) = Self.selectedPin(box)
+        mapView.deselectAnnotation(pin, animated: false)
+        coordinator.mapView(mapView, didDeselect: MKAnnotationView(annotation: pin, reuseIdentifier: nil))
+        box.id = nil // what `onDismissSelection` does to the view's state
+        await Self.settle()
+        #expect(mapView.selectedAnnotations.isEmpty)
+    }
+
+    @Test func aPinScrolledOutOfViewIsNotSelectedAgainByItsDeselect() async {
+        let box = PinBox(nil)
+        let (mapView, pin, coordinator) = Self.selectedPin(box)
+        mapView.deselectAnnotation(pin, animated: false)
+        mapView.setRegion(MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: 48.9, longitude: -121.0),
+            span: MKCoordinateSpan(latitudeDelta: 0.1, longitudeDelta: 0.1)), animated: false)
+        coordinator.mapView(mapView, didDeselect: MKAnnotationView(annotation: pin, reuseIdentifier: nil))
+        await Self.settle()
+        #expect(mapView.selectedAnnotations.isEmpty)
+        #expect(box.writes == 0 && box.id == pin.id)
     }
 }

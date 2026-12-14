@@ -59,9 +59,6 @@ struct FishingMapRepresentable: UIViewRepresentable {
     let showAreaLabels: Bool
     let pointsOfInterest: [MKPointOfInterestCategory]
     @Binding var selectedID: String?
-    /// The tapped river, by name. Overlays are not selectable the way
-    /// annotations are, so this is driven by an explicit hit test.
-    @Binding var selectedRiverID: River.ID?
     @Binding var cameraDistance: Double
     @Binding var cameraCenter: LonLat
     @Binding var userMovedCamera: Bool
@@ -341,9 +338,6 @@ struct FishingMapRepresentable: UIViewRepresentable {
             case .dismiss:
                 parent.onDismissSelection()
             case .select(let selection):
-                // The river sheet is still driven by its binding until the view
-                // owns the selection.
-                if case .river(let id) = selection { parent.selectedRiverID = id }
                 parent.onSelect(selection)
             }
         }
@@ -465,7 +459,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
             if signature != annotationSignature {
                 annotationSignature = signature
                 // Removing the selected annotation makes MapKit fire `didDeselect`,
-                // which would nil `selectedSiteID` and dismiss an open sheet. Any
+                // which would nil `selectedID` and close the open selection. Any
                 // rating change rebuilds the whole list, so a month or species
                 // change closed the sheet under the user. Suppress the round-trip
                 // and put the selection back on the replacement annotation.
@@ -556,13 +550,22 @@ struct FishingMapRepresentable: UIViewRepresentable {
             guard !isSyncingSelection, let site = view.annotation as? SiteAnnotation else { return }
             // MapKit also deselects when it recycles the view of a pin that has
             // scrolled off screen. Panning the selected pin out of frame is not
-            // the user closing the sheet, so only an on-screen deselect counts.
+            // the user closing anything, so only an on-screen deselect counts.
             // MapKit has genuinely dropped the selection either way, so forget
             // that we applied it — otherwise syncSelection's guard holds and the
             // pin never re-highlights when it is panned back into view.
             appliedSelectionID = nil
             guard mapView.visibleMapRect.contains(MKMapPoint(site.coordinate)) else { return }
-            parent.selectedID = nil
+            // An on-screen deselect is MapKit's reaction to a tap on empty map,
+            // and that tap is decided by `mapTap` alone: inside the lit shape it
+            // does nothing, outside it dismisses. So the deselect writes nothing
+            // (a write would close the selection on a tap the router ignored, or
+            // let the router see a closed selection). Once the tap has been
+            // routed, put MapKit's selection back to what the view holds: it
+            // re-selects after an ignored tap and stays empty after a dismissal.
+            // Next turn, not now: the recognizer that routes the tap may run after
+            // this callback.
+            DispatchQueue.main.async { self.syncSelection(mapView) }
         }
 
         /// The cluster's real members frame the zoom, so it lands on the actual

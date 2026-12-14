@@ -11,9 +11,14 @@ struct FishingMapView: View {
     @State private var selectedSpecies: String?
     @State private var showHeat = false
     @State private var showRivers = false
-    /// The tapped river, by name. Overlays are not selectable the way
-    /// annotations are, so the coordinator sets this from an explicit hit test.
-    @State private var selectedRiverID: River.ID?
+    /// The one open spotlight selection: an area, a river, a lake or a pin.
+    @State private var selection: SpotlightSelection?
+    /// The pin tapped inside a lit area, river or lake. The selection stays open
+    /// and its card switches to this site.
+    @State private var focusedPinID: String?
+    /// What `selection` lights. Held rather than derived: resolving walks every
+    /// site, and the body re-runs on each camera move.
+    @State private var spotlight: SpotlightState?
     @State private var showDisclaimer = false
     @State private var heatZones: [HeatZone] = []
     /// Camera altitude in meters; starts far out so area labels stay hidden until the
@@ -101,14 +106,16 @@ struct FishingMapView: View {
             showHeat: heatVisible,
             showAreaLabels: cameraDistance < Self.areaLabelMaxDistance,
             pointsOfInterest: landmarkCategories,
-            selectedID: $model.selectedSiteID,
-            selectedRiverID: $selectedRiverID,
+            selectedID: mapPinBinding,
             cameraDistance: $cameraDistance,
             cameraCenter: $cameraCenter,
             userMovedCamera: $userMovedCamera,
             focusRegion: $focusRegion,
             recenterRequested: $recenterRequested,
-            locationFix: location.fix
+            locationFix: location.fix,
+            spotlight: spotlight,
+            onSelect: { apply(selectionState.afterSelect($0)) },
+            onDismissSelection: { apply(selectionState.afterDismiss()) }
         )
         .ignoresSafeArea()
         // Custom rather than `showsUserTrackingButton` (iOS 17+): that control
@@ -193,7 +200,9 @@ struct FishingMapView: View {
             // Before `load`: it publishes the guide ahead of its network awaits.
             model.setPlanYear(currentYear)
             await model.load()
-            if let river = model.initialRiverID { selectedRiverID = river }
+            if let initial = model.initialSelection {
+                apply(SpotlightSelectionState(selection: initial.selection, focusedPinID: initial.focusedPinID))
+            }
             recomputeHeatZones()
         }
         .onChange(of: heatVisible) { recomputeHeatZones() }
@@ -204,6 +213,8 @@ struct FishingMapView: View {
             recomputeHeatZones()
         }
         .onChange(of: selectedSpecies) { recomputeHeatZones() }
+        .onChange(of: selection) { refreshSpotlight() }
+        .onChange(of: spotlightInputs) { refreshSpotlight() }
         .onChange(of: location.fix?.latitude) { recenterOnFixIfAppropriate() }
     }
 
@@ -315,19 +326,59 @@ struct FishingMapView: View {
         .padding(.top, 2)
     }
 
-    /// `River` is already `Identifiable` by name, so the sheet binds to the
-    /// river itself rather than to a wrapper around the name.
+    // MARK: Selection
+
+    private var selectionState: SpotlightSelectionState {
+        SpotlightSelectionState(selection: selection, focusedPinID: focusedPinID)
+    }
+
+    private func apply(_ state: SpotlightSelectionState) {
+        selection = state.selection
+        focusedPinID = state.focusedPinID
+    }
+
+    /// MapKit's own selection of a pin, in and out. Only a selection writes; see
+    /// `afterMapKitPin` for why a deselect does not.
+    private var mapPinBinding: Binding<String?> {
+        Binding(
+            get: { selectionState.mapPinID },
+            set: { id in
+                guard id != selectionState.mapPinID else { return }
+                apply(selectionState.afterMapKitPin(id, spotlight: spotlight))
+            }
+        )
+    }
+
+    /// What `spotlight` depends on besides the selection: the data being lit.
+    private var spotlightInputs: [Int] {
+        [model.marineAreas.count, model.rivers.count, model.lakes.count,
+         model.accessSites.count, model.piers.count, model.siteLake.count]
+    }
+
+    private func refreshSpotlight() {
+        spotlight = selection.flatMap { model.spotlight(for: $0) }
+    }
+
+    // The detail presentations below are the iPad inspector only: on iPhone the
+    // sheets are gone and the cards replace them. They close the whole selection.
+
     private var selectedRiverBinding: Binding<River?> {
         Binding(
-            get: { model.rivers.first { $0.id == selectedRiverID } },
-            set: { selectedRiverID = $0?.id }
+            get: {
+                guard sizeClass == .regular, case .river(let id)? = selection else { return nil }
+                return model.rivers.first { $0.id == id }
+            },
+            set: { if $0 == nil { apply(selectionState.afterDismiss()) } }
         )
     }
 
     private var selectedSiteBinding: Binding<AccessSite?> {
         Binding(
-            get: { model.selectedSite },
-            set: { model.selectedSiteID = $0?.id }
+            get: {
+                guard sizeClass == .regular, let id = selectionState.mapPinID else { return nil }
+                return model.accessSites.first { $0.id == id }
+            },
+            set: { if $0 == nil { apply(selectionState.afterDismiss()) } }
         )
     }
 
@@ -335,8 +386,11 @@ struct FishingMapView: View {
     /// selected id is a pier's.
     private var selectedPierBinding: Binding<FishingPier?> {
         Binding(
-            get: { model.piers.first { $0.id == model.selectedSiteID } },
-            set: { model.selectedSiteID = $0?.id }
+            get: {
+                guard sizeClass == .regular, let id = selectionState.mapPinID else { return nil }
+                return model.piers.first { $0.id == id }
+            },
+            set: { if $0 == nil { apply(selectionState.afterDismiss()) } }
         )
     }
 

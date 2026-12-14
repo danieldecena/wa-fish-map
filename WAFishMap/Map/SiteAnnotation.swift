@@ -2,7 +2,7 @@ import MapKit
 
 /// `MKAnnotation` wrapper around `AccessSite` / `FishingPier` for the MapKit
 /// migration. `id` must equal the source model's `id` exactly — the map
-/// delegate hands it straight back to `model.selectedSiteID`.
+/// delegate hands it straight back through `selectedID`.
 final class SiteAnnotation: NSObject, MKAnnotation {
     let id: String
     let coordinate: CLLocationCoordinate2D
