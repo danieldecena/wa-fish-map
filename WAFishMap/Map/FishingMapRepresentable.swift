@@ -74,6 +74,11 @@ struct FishingMapRepresentable: UIViewRepresentable {
     /// The one-shot CoreLocation fix. Only a fallback for the recentre button,
     /// because it is never refreshed after launch.
     let locationFix: CLLocationCoordinate2D?
+    /// What the open selection lights, or nil when nothing is selected. It decides
+    /// whether a tap on empty map selects or dismisses.
+    var spotlight: SpotlightState? = nil
+    var onSelect: (SpotlightSelection) -> Void = { _ in }
+    var onDismissSelection: () -> Void = {}
 
     /// Washington's bounding box (45.5-49.1 N, 124.9-116.9 W), the same box
     /// `FishingMapView` uses to decide whether a location fix is in the state.
@@ -118,15 +123,15 @@ struct FishingMapRepresentable: UIViewRepresentable {
                                                action: #selector(Coordinator.userGesture))
         doubleTap.numberOfTapsRequired = 2
 
-        // A river is an overlay, and MapKit only selects annotations, so
-        // tap-to-open is hand-rolled. Deliberately NOT wired to `userGesture`:
-        // selecting a river is not a camera move, and marking it as one would
-        // suppress the recentre-on-fix the user has not opted out of.
-        let riverTap = UITapGestureRecognizer(target: context.coordinator,
-                                              action: #selector(Coordinator.riverTap(_:)))
-        riverTap.delegate = context.coordinator
-        riverTap.require(toFail: doubleTap)
-        mapView.addGestureRecognizer(riverTap)
+        // A river or a marine area is an overlay, and MapKit only selects
+        // annotations, so tap-to-open is hand-rolled. Deliberately NOT wired to
+        // `userGesture`: selecting is not a camera move, and marking it as one
+        // would suppress the recentre-on-fix the user has not opted out of.
+        let mapTap = UITapGestureRecognizer(target: context.coordinator,
+                                            action: #selector(Coordinator.mapTap(_:)))
+        mapTap.delegate = context.coordinator
+        mapTap.require(toFail: doubleTap)
+        mapView.addGestureRecognizer(mapTap)
         let twoFingerTap = UITapGestureRecognizer(target: context.coordinator,
                                                   action: #selector(Coordinator.userGesture))
         twoFingerTap.numberOfTouchesRequired = 2
@@ -302,34 +307,45 @@ struct FishingMapRepresentable: UIViewRepresentable {
         /// swallows the whole basin up close.
         private static let tapTolerancePoints: CGFloat = 22
 
-        @objc func riverTap(_ recognizer: UITapGestureRecognizer) {
-            guard parent.showRivers, !parent.rivers.isEmpty,
-                  let mapView = recognizer.view as? MKMapView else { return }
+        @objc func mapTap(_ recognizer: UITapGestureRecognizer) {
+            guard let mapView = recognizer.view as? MKMapView else { return }
             let point = recognizer.location(in: mapView)
 
-            // A pin on top of a river belongs to the pin. MapKit's own selection
-            // handles that, and stealing the tap would make pins unopenable
-            // wherever they sit near water — which is everywhere here.
+            // A pin on top of a river or an area belongs to the pin. MapKit's own
+            // selection handles that, and stealing the tap would make pins
+            // unopenable wherever they sit near water — which is everywhere here.
             if let hit = mapView.hitTest(point, with: nil),
                hit is MKAnnotationView || hit.superview is MKAnnotationView { return }
 
+            route(tapAt: point, in: mapView)
+        }
+
+        /// The routing itself, split from the recognizer so a test can supply a
+        /// point. The decision is `MapTapRouting`'s; this converts the touch to a
+        /// coordinate and a metre tolerance and carries the outcome out.
+        func route(tapAt point: CGPoint, in mapView: MKMapView) {
             let tapped = mapView.convert(point, toCoordinateFrom: mapView)
             let offset = mapView.convert(
                 CGPoint(x: point.x + Self.tapTolerancePoints, y: point.y),
                 toCoordinateFrom: mapView
             )
             let tolerance = MKMapPoint(tapped).distance(to: MKMapPoint(offset))
-            let target = LonLat(longitude: tapped.longitude, latitude: tapped.latitude)
 
-            let nearest = parent.rivers
-                .compactMap { river -> (String, Double)? in
-                    guard let distance = river.distanceMeters(to: target) else { return nil }
-                    return (river.id, distance)
-                }
-                .min { $0.1 < $1.1 }
-
-            guard let nearest, nearest.1 <= tolerance else { return }
-            parent.selectedRiverID = nearest.0
+            switch MapTapRouting.outcome(
+                at: LonLat(longitude: tapped.longitude, latitude: tapped.latitude),
+                toleranceMeters: tolerance, spotlight: parent.spotlight,
+                showRivers: parent.showRivers, rivers: parent.rivers, areas: parent.areas
+            ) {
+            case .ignore:
+                break
+            case .dismiss:
+                parent.onDismissSelection()
+            case .select(let selection):
+                // The river sheet is still driven by its binding until the view
+                // owns the selection.
+                if case .river(let id) = selection { parent.selectedRiverID = id }
+                parent.onSelect(selection)
+            }
         }
 
         static let unratedRiverColor = Color.gray.opacity(0.75)

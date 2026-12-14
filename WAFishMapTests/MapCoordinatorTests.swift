@@ -32,7 +32,12 @@ struct MapCoordinatorTests {
         rivers: [River] = [],
         riverColors: [String: Color] = [:],
         userMovedCamera: Bool = false,
-        focusRegion: MKCoordinateRegion? = nil
+        focusRegion: MKCoordinateRegion? = nil,
+        showRivers: Bool? = nil,
+        spotlight: SpotlightState? = nil,
+        selectedRiverID: Binding<River.ID?> = .constant(nil),
+        onSelect: @escaping (SpotlightSelection) -> Void = { _ in },
+        onDismissSelection: @escaping () -> Void = {}
     ) -> FishingMapRepresentable {
         FishingMapRepresentable(
             annotations: annotations,
@@ -43,18 +48,21 @@ struct MapCoordinatorTests {
             heatZones: heatZones,
             rivers: rivers,
             riverColors: riverColors,
-            showRivers: !rivers.isEmpty,
+            showRivers: showRivers ?? !rivers.isEmpty,
             showHeat: !heatZones.isEmpty,
             showAreaLabels: false,
             pointsOfInterest: [],
             selectedID: .constant(nil),
-            selectedRiverID: .constant(nil),
+            selectedRiverID: selectedRiverID,
             cameraDistance: .constant(0),
             cameraCenter: .constant(LonLat(longitude: -122.5, latitude: 47.5)),
             userMovedCamera: .constant(userMovedCamera),
             focusRegion: .constant(focusRegion),
             recenterRequested: .constant(false),
-            locationFix: nil
+            locationFix: nil,
+            spotlight: spotlight,
+            onSelect: onSelect,
+            onDismissSelection: onDismissSelection
         )
     }
 
@@ -353,6 +361,87 @@ struct MapCoordinatorTests {
             coordinator.userGesture(StubGesture(state))
             #expect(!flag.value, "\(state) is not a camera move")
         }
+    }
+
+
+    // MARK: Map taps route through one gesture
+
+    private final class TapLog {
+        var selections: [SpotlightSelection] = []
+        var dismissals = 0
+        var riverID: River.ID?
+    }
+
+    /// The tap's point on screen for a coordinate, on a map framed around the
+    /// fixture area, so the 22 pt tolerance converts at a known zoom.
+    private static func tappableMap() -> MKMapView {
+        let mapView = MKMapView(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        mapView.setRegion(MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: 47.55, longitude: -122.45),
+            span: MKCoordinateSpan(latitudeDelta: 0.4, longitudeDelta: 0.4)), animated: false)
+        return mapView
+    }
+
+    private static func screenPoint(_ mapView: MKMapView, lon: Double, lat: Double) -> CGPoint {
+        mapView.convert(CLLocationCoordinate2D(latitude: lat, longitude: lon), toPointTo: mapView)
+    }
+
+    private static func tapCoordinator(
+        _ log: TapLog, areas: [MarineArea], rivers: [River], showRivers: Bool, spotlight: SpotlightState? = nil
+    ) -> FishingMapRepresentable.Coordinator {
+        FishingMapRepresentable.Coordinator(Self.representable(
+            areas: areas, rivers: rivers, showRivers: showRivers, spotlight: spotlight,
+            selectedRiverID: Binding(get: { log.riverID }, set: { log.riverID = $0 }),
+            onSelect: { log.selections.append($0) },
+            onDismissSelection: { log.dismissals += 1 }))
+    }
+
+    /// Runs corner to corner of the fixture area, so its midpoint is under both.
+    private static let tapRiver = river("Skagit River", order: 6, lon: -122.5, lat: 47.5)
+    private static let tapArea = area("10", lon: -122.5, lat: 47.5)
+
+    @Test func aRiverAndAnAreaUnderTheSamePointSelectTheRiver() {
+        let mapView = Self.tappableMap()
+        let log = TapLog()
+        let coordinator = Self.tapCoordinator(log, areas: [Self.tapArea], rivers: [Self.tapRiver], showRivers: true)
+        // The fixture river rises 0.2 deg east and north; the area spans 0.1.
+        coordinator.route(tapAt: Self.screenPoint(mapView, lon: -122.45, lat: 47.55), in: mapView)
+        #expect(log.selections == [.river("Skagit River")])
+        // The existing river sheet still opens off the same tap.
+        #expect(log.riverID == "Skagit River")
+        #expect(log.dismissals == 0)
+    }
+
+    @Test func withRiversOffTheSamePointSelectsTheArea() {
+        let mapView = Self.tappableMap()
+        let log = TapLog()
+        let coordinator = Self.tapCoordinator(log, areas: [Self.tapArea], rivers: [Self.tapRiver], showRivers: false)
+        coordinator.route(tapAt: Self.screenPoint(mapView, lon: -122.45, lat: 47.55), in: mapView)
+        #expect(log.selections == [.area("10")])
+        #expect(log.riverID == nil)
+    }
+
+    @Test func aTapOnLandSelectsNothing() {
+        let mapView = Self.tappableMap()
+        let log = TapLog()
+        let coordinator = Self.tapCoordinator(log, areas: [Self.tapArea], rivers: [], showRivers: false)
+        coordinator.route(tapAt: Self.screenPoint(mapView, lon: -122.3, lat: 47.7), in: mapView)
+        #expect(log.selections.isEmpty && log.dismissals == 0)
+    }
+
+    /// Only the unit tests reach this branch until the view holds a selection.
+    @Test func withASelectionOpenATapOnTheDimmedMapDismissesAndOneInsideTheLitShapeDoesNothing() {
+        let mapView = Self.tappableMap()
+        let log = TapLog()
+        let state = SpotlightState(shape: .rings(Self.tapArea.ringGroups.map(\.outer)), memberIDs: [])
+        let coordinator = Self.tapCoordinator(log, areas: [Self.tapArea], rivers: [Self.tapRiver],
+                                              showRivers: true, spotlight: state)
+        coordinator.route(tapAt: Self.screenPoint(mapView, lon: -122.45, lat: 47.55), in: mapView)
+        #expect(log.selections.isEmpty && log.dismissals == 0 && log.riverID == nil)
+
+        coordinator.route(tapAt: Self.screenPoint(mapView, lon: -122.3, lat: 47.7), in: mapView)
+        #expect(log.dismissals == 1)
+        #expect(log.selections.isEmpty && log.riverID == nil)
     }
 
     // MARK: The recentre button goes to where the user is now
