@@ -27,7 +27,7 @@ final class VerifyBadgeUITests: XCTestCase {
     /// while the map is still loading and reports an absent badge.
     private func sheet(_ app: XCUIApplication,
                        file: StaticString = #filePath, line: UInt = #line) {
-        let sheet = app.descendants(matching: .any)["siteDetailSheet"].firstMatch
+        let sheet = app.descendants(matching: .any)["selectionCard"].firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 120),
                       "The detail sheet never came up, so nothing below proves anything.",
                       file: file, line: line)
@@ -62,8 +62,12 @@ final class VerifyBadgeUITests: XCTestCase {
         sheet(app)
 
         let section = app.descendants(matching: .any)["buoySection"].firstMatch
-        XCTAssertTrue(section.waitForExistence(timeout: 30),
-                      "The on-the-water section is missing from a marine site sheet.")
+        let next = app.descendants(matching: .any)["cardNextButton"].firstMatch
+        // It has a page of its own; the pager wraps, so this cannot run off the end.
+        for _ in 0..<20 where !section.waitForExistence(timeout: 2) {
+            next.tap()
+        }
+        XCTAssertTrue(section.exists, "The on-the-water page is missing from a marine site card.")
     }
 
     /// The observation the WeatherKit task exists for: a live wind speed on a

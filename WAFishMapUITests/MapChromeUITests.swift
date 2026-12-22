@@ -20,18 +20,19 @@ final class MapChromeUITests: XCTestCase {
         app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | ")
     }
 
-    /// `-uiTesting` opens the site sheet on launch, and on a phone it covers
-    /// the bottom chrome. Same dismissal as `GuidanceOnEverySheetUITests`.
+    /// `-uiTesting` opens a card on launch, which takes the map's controls off
+    /// the screen until it closes.
     private func dismissSheet(_ app: XCUIApplication) {
-        let sheet = element(app, "siteDetailSheet")
-        if sheet.waitForExistence(timeout: 120) {
-            sheet.swipeDown(velocity: .fast)
-            _ = sheet.waitForNonExistence(timeout: 10)
+        let close = element(app, "closeCardButton")
+        if close.waitForExistence(timeout: 120) {
+            close.tap()
+            _ = close.waitForNonExistence(timeout: 10)
         }
     }
 
     func testRecenterButtonIsAtLeastFortyFourPoints() {
         let app = launch()
+        dismissSheet(app)
         let button = element(app, "recenterButton")
         guard button.waitForExistence(timeout: 120) else {
             XCTFail("recenterButton never appeared. On screen: \(Self.labels(app))")
