@@ -22,6 +22,9 @@ enum LitShape: Equatable {
 struct SpotlightState: Equatable {
     let shape: LitShape
     let memberIDs: Set<String>
+    /// What was tapped. The camera moves when this changes, not when a zoom
+    /// resizes a pin's circle.
+    var selection: SpotlightSelection? = nil
 
     func isLit(siteID: String) -> Bool {
         memberIDs.contains(siteID)

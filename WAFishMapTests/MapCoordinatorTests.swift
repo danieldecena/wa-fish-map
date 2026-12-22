@@ -801,4 +801,48 @@ struct MapCoordinatorTests {
         await Self.wait(upTo: 5) { mapView.view(for: other)?.alpha == 1 }
         #expect(mapView.view(for: other)?.alpha == 1)
     }
+
+    // MARK: Spotlight camera
+
+    private static func circle(lon: Double, lat: Double, selection: SpotlightSelection) -> SpotlightState {
+        SpotlightState(shape: .circle(center: LonLat(longitude: lon, latitude: lat), radiusMeters: 1000),
+                       memberIDs: [], selection: selection)
+    }
+
+    @Test func openingASelectionOffScreenMovesTheCameraAndClosingPutsItBack() {
+        let mapView = Self.tappableMap()
+        let start = mapView.visibleMapRect
+        let far = Self.circle(lon: -120.0, lat: 47.0, selection: .lake("far"))
+        let coordinator = Self.coordinator(far)
+        coordinator.syncCamera(mapView)
+        let lake = MKMapPoint(CLLocationCoordinate2D(latitude: 47.0, longitude: -120.0))
+        #expect(mapView.visibleMapRect.contains(lake))
+
+        coordinator.parent = Self.representable()
+        coordinator.syncCamera(mapView)
+        #expect(abs(mapView.visibleMapRect.midX - start.midX) < start.width * 0.01)
+        #expect(abs(mapView.visibleMapRect.width - start.width) < start.width * 0.01)
+    }
+
+    @Test func aPinAlreadyInViewLeavesTheCameraAlone() {
+        let mapView = Self.tappableMap()
+        let start = mapView.visibleMapRect
+        Self.coordinator(Self.circle(lon: -122.45, lat: 47.55, selection: .pin("near"))).syncCamera(mapView)
+        #expect(MKMapRectEqualToRect(mapView.visibleMapRect, start))
+    }
+
+    @Test func theSameSelectionResizedDoesNotPullTheCameraBack() {
+        let mapView = Self.tappableMap()
+        let coordinator = Self.coordinator(Self.circle(lon: -120.0, lat: 47.0, selection: .pin("a")))
+        coordinator.syncCamera(mapView)
+        // The user pans away, then a zoom resolves the pin's circle again.
+        mapView.setRegion(MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: 48.5, longitude: -123),
+            span: MKCoordinateSpan(latitudeDelta: 0.4, longitudeDelta: 0.4)), animated: false)
+        let panned = mapView.visibleMapRect
+        coordinator.parent = Self.representable(
+            spotlight: Self.circle(lon: -120.0, lat: 47.01, selection: .pin("a")))
+        coordinator.syncCamera(mapView)
+        #expect(MKMapRectEqualToRect(mapView.visibleMapRect, panned))
+    }
 }

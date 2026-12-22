@@ -162,6 +162,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
         context.coordinator.syncOverlays(mapView)
         context.coordinator.syncRivers(mapView)
         context.coordinator.syncSpotlight(mapView)
+        context.coordinator.syncCamera(mapView)
         context.coordinator.syncAnnotations(mapView)
         context.coordinator.syncSelection(mapView)
         context.coordinator.applyFocusRegionIfNeeded(mapView)
@@ -186,6 +187,8 @@ struct FishingMapRepresentable: UIViewRepresentable {
         /// not rebuild the dim.
         private var appliedSpotlight: SpotlightState?
         private var spotlightOverlays: [MKOverlay] = []
+        private var fittedSelection: SpotlightSelection?
+        private var cameraBeforeSelection: MKMapRect?
         private var annotationSignature: String?
         private var labelSignature: String?
         private var emphasisIsMuted: Bool?
@@ -419,6 +422,40 @@ struct FishingMapRepresentable: UIViewRepresentable {
 
         func mapView(_ mapView: MKMapView, didAdd views: [MKAnnotationView]) {
             views.forEach { applySpotlight(to: $0, in: mapView) }
+        }
+
+        /// Brings a new selection into the part of the map its card leaves clear,
+        /// and puts the view back where it was when the selection closes.
+        func syncCamera(_ mapView: MKMapView) {
+            let selection = parent.spotlight?.selection
+            guard selection != fittedSelection else { return }
+            let animated = mapView.window != nil && !UIAccessibility.isReduceMotionEnabled
+            guard let selection, let shape = parent.spotlight?.shape else {
+                fittedSelection = nil
+                if let rect = cameraBeforeSelection {
+                    mapView.setVisibleMapRect(rect, animated: animated)
+                    cameraBeforeSelection = nil
+                }
+                return
+            }
+            // Before first layout there is nothing to fit into; try again later.
+            guard mapView.bounds.width > 0 else { return }
+            fittedSelection = selection
+            // A guess at the docked card until it exists to be measured.
+            let card = mapView.bounds.height / 4
+            let insets = UIEdgeInsets(
+                top: mapView.safeAreaInsets.top + 24, left: 24,
+                bottom: mapView.safeAreaInsets.bottom + 24 + card, right: 24)
+            let isPin = if case .pin = selection { true } else { false }
+            guard case .fit(let rect) = SpotlightCamera.decide(
+                shape: SpotlightCamera.boundingRect(of: shape), visible: mapView.visibleMapRect,
+                mapSizePoints: mapView.bounds.size, insets: insets, isPin: isPin) else { return }
+            // Kept from the first move only, or a switch would restore to the wrong place.
+            if cameraBeforeSelection == nil { cameraBeforeSelection = mapView.visibleMapRect }
+            // Neither the first statewide fit nor a late location fix may undo this.
+            hasDoneInitialFit = true
+            mapView.setVisibleMapRect(rect, edgePadding: insets, animated: animated)
+            DispatchQueue.main.async { self.parent.userMovedCamera = true }
         }
 
         func rebuildSpotlight(_ mapView: MKMapView) {

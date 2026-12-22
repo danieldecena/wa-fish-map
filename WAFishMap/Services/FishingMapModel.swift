@@ -304,9 +304,11 @@ final class FishingMapModel {
     /// clear circle only; it does not decide who is lit. The circle that is drawn
     /// and the circle a tap is tested against are this one radius.
     func spotlight(for selection: SpotlightSelection, metersPerPoint: Double? = nil) -> SpotlightState? {
-        SpotlightModel.resolve(selection, areas: marineAreas, rivers: rivers, lakes: lakes,
-                               sites: spotlightSites,
-                               pinRadiusMeters: SpotlightModel.pinRadiusMeters(metersPerPoint: metersPerPoint))
+        var state = SpotlightModel.resolve(selection, areas: marineAreas, rivers: rivers, lakes: lakes,
+                                           sites: spotlightSites,
+                                           pinRadiusMeters: SpotlightModel.pinRadiusMeters(metersPerPoint: metersPerPoint))
+        state?.selection = selection
+        return state
     }
 
     /// The old `-uiTestingDetail` preselects, expressed as selections.
