@@ -22,6 +22,9 @@ struct FishingMapView: View {
     /// The map's scale at the current zoom, nil until it first reports. It sizes
     /// a pin's clear circle, so only a pin selection reads it.
     @State private var metersPerPoint: Double?
+    /// The docked card's measured height, which the map keeps clear.
+    @State private var cardHeight: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showDisclaimer = false
     @State private var heatZones: [HeatZone] = []
     /// Camera altitude in meters; starts far out so area labels stay hidden until the
@@ -118,6 +121,8 @@ struct FishingMapView: View {
             locationFix: location.fix,
             spotlight: spotlight,
             onMetersPerPoint: { metersPerPoint = $0 },
+            bottomInset: selection == nil ? 0 : cardHeight + 16,
+            onTapLit: { focusedPinID = nil },
             onSelect: { apply(selectionState.afterSelect($0)) },
             onDismissSelection: { apply(selectionState.afterDismiss()) }
         )
@@ -126,46 +131,21 @@ struct FishingMapView: View {
         // cycles follow/heading tracking modes, and this one is a single tap to a
         // fixed zoom that also marks the camera as user-claimed. The compass is
         // native (`showsCompass`).
-        .overlay(alignment: .topTrailing) { recenterButton }
+        // The card replaces the map's controls while a selection is open.
+        .overlay(alignment: .topTrailing) {
+            if selection == nil { recenterButton }
+        }
         .safeAreaInset(edge: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                dateControl
-                notices
+            if selection == nil {
+                VStack(alignment: .leading, spacing: 4) {
+                    dateControl
+                    notices
+                }
             }
         }
-        .modifier(AdaptiveDetail(item: selectedSiteBinding) { site in
-            SiteDetailSheet(
-                site: site,
-                fishery: model.fishery(for: site),
-                isMarine: model.isMarine(site),
-                guide: model.guide,
-                planDate: planDate,
-                protectedAreaCheck: model.protectedAreaCheck(for: site),
-                species: selectedSpecies,
-                lake: model.lake(for: site)
-            )
-        })
-        .modifier(AdaptiveDetail(item: selectedRiverBinding) { river in
-            RiverDetailSheet(
-                river: river,
-                stats: model.stats(for: river),
-                flow: model.flow(for: river),
-                flowsLoaded: model.riverFlowsLoaded,
-                guide: model.guide,
-                planDate: planDate
-            )
-        })
-        .modifier(AdaptiveDetail(item: selectedPierBinding) { pier in
-            PierDetailSheet(
-                pier: pier,
-                fishery: model.fishery(for: pier),
-                isMarine: model.isMarine(pier),
-                guide: model.guide,
-                planDate: planDate,
-                protectedAreaCheck: model.protectedAreaCheck(for: pier),
-                species: selectedSpecies
-            )
-        })
+        .overlay { cardOverlay }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: selection != nil)
+        .sensoryFeedback(.selection, trigger: selection) { _, new in new != nil }
         .overlay {
             // Total load failure (no live data, no bundled sample): the kit's
             // empty-state pattern instead of a bare caption in the status bar.
@@ -366,39 +346,43 @@ struct FishingMapView: View {
         spotlight = selection.flatMap { model.spotlight(for: $0, metersPerPoint: metersPerPoint) }
     }
 
-    // The detail presentations below are the iPad inspector only: on iPhone the
-    // sheets are gone and the cards replace them. They close the whole selection.
+    // MARK: Card
 
-    private var selectedRiverBinding: Binding<River?> {
-        Binding(
-            get: {
-                guard sizeClass == .regular, case .river(let id)? = selection else { return nil }
-                return model.rivers.first { $0.id == id }
-            },
-            set: { if $0 == nil { apply(selectionState.afterDismiss()) } }
-        )
+    @ViewBuilder private var cardOverlay: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .bottom) {
+                if let subject = CardSubject.of(selection: selection, focusedPinID: focusedPinID),
+                   let data = CardData.make(subject, members: spotlight?.memberIDs ?? [], model: model,
+                                            planDate: planDate, filter: selectedSpecies) {
+                    SelectionCard(
+                        data: data, guide: model.guide, planDate: planDate,
+                        stats: data.river.flatMap { model.stats(for: $0) },
+                        flow: data.river.flatMap { model.flow(for: $0) },
+                        flowsLoaded: model.riverFlowsLoaded,
+                        backTitle: backTitle(for: subject),
+                        onBack: { focusedPinID = nil },
+                        onClose: { apply(selectionState.afterDismiss()) })
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
+                    // A quarter to a third of the screen on most pages; the
+                    // rules text needs a little more.
+                    .frame(maxHeight: geometry.size.height * 0.42, alignment: .bottom)
+                    .id(subject)
+                    .transition(.opacity)
+                    .padding(.bottom, 8)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        }
     }
 
-    private var selectedSiteBinding: Binding<AccessSite?> {
-        Binding(
-            get: {
-                guard sizeClass == .regular, let id = selectionState.mapPinID else { return nil }
-                return model.accessSites.first { $0.id == id }
-            },
-            set: { if $0 == nil { apply(selectionState.afterDismiss()) } }
-        )
-    }
-
-    /// Piers share the map's single selection; resolve it back to a pier when the
-    /// selected id is a pier's.
-    private var selectedPierBinding: Binding<FishingPier?> {
-        Binding(
-            get: {
-                guard sizeClass == .regular, let id = selectionState.mapPinID else { return nil }
-                return model.piers.first { $0.id == id }
-            },
-            set: { if $0 == nil { apply(selectionState.afterDismiss()) } }
-        )
+    private func backTitle(for subject: CardSubject) -> String? {
+        guard case .site(_, let parent) = subject else { return nil }
+        switch parent {
+        case .area(let id): return "Marine Area \(id)"
+        case .river(let id): return model.rivers.first { $0.id == id }?.name
+        case .lake(let id): return model.lakes.first { $0.id == id }?.name
+        case .pin: return nil
+        }
     }
 
     private func rating(for site: AccessSite) -> FishingRating? {
@@ -691,7 +675,7 @@ struct FishingMapView: View {
 /// Floating chrome card: Liquid Glass where available, material fallback earlier.
 /// Rounded on both size classes so the bars float over the map instead of
 /// spanning edge-to-edge on iPhone.
-private struct GlassCard: ViewModifier {
+struct GlassCard: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
             content.glassEffect(.regular, in: .rect(cornerRadius: 14))
@@ -722,35 +706,5 @@ private struct HeatLegend: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Heat map key: darker cells have more well-rated spots")
-    }
-}
-
-/// Presents launch detail as a bottom sheet on iPhone (compact) and a trailing
-/// inspector on iPad (regular), so it isn't a stretched phone sheet on the larger screen.
-private struct AdaptiveDetail<Item: Identifiable, Detail: View>: ViewModifier {
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @Binding var item: Item?
-    @ViewBuilder let detail: (Item) -> Detail
-
-    private var isPresented: Binding<Bool> {
-        Binding(get: { item != nil }, set: { if !$0 { item = nil } })
-    }
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if sizeClass == .regular {
-            content.inspector(isPresented: isPresented) {
-                if let item { detail(item) } else { EmptyView() }
-            }
-        } else {
-            content.sheet(item: $item) { site in
-                detail(site)
-                    .presentationDetents([.medium, .large])
-                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                    // At the medium detent the sheet sat over a live, heat-washed
-                    // map and the body rows were read against green-blue mottling.
-                    // Opaque enough to read on, still clearly a layer over the map.
-                    .presentationBackground(.thickMaterial)
-            }
-        }
     }
 }

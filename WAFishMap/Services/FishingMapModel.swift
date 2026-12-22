@@ -386,7 +386,7 @@ final class FishingMapModel {
 
     /// Match every pier to its marine area: containing polygon first, else the
     /// shore snap (`MarineArea.matching`).
-    private func indexPiersToAreas() {
+    func indexPiersToAreas() {
         var map: [FishingPier.ID: String] = [:]
         let riversOnly = rivers.filter(\.resolvesWaterbody)
         for pier in piers {
@@ -538,7 +538,7 @@ final class FishingMapModel {
         guide = baseGuide.resolvingYear(year)
     }
 
-    private static func data(_ resource: Resource, in bundle: Bundle) throws -> Data {
+    static func data(_ resource: Resource, in bundle: Bundle) throws -> Data {
         guard let url = bundle.url(forResource: resource.rawValue, withExtension: "geojson") else {
             throw WDFWLayerError.missingBundleResource(resource.rawValue)
         }

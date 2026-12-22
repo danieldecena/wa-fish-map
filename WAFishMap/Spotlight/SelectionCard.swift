@@ -1,0 +1,282 @@
+import SwiftUI
+
+/// The docked card that replaces the detail sheets: a header, one page at a
+/// time and a pager. Every card ends on Rules and sources, and the shield
+/// button reaches it from any page.
+struct SelectionCard: View {
+    static let width: CGFloat = 270
+
+    let data: CardData
+    let guide: FisheryGuide?
+    let planDate: Date
+    let stats: RiverFlowStats?
+    let flow: RiverFlow?
+    let flowsLoaded: Bool
+    /// The area, river or lake a tapped site sits in; nil on its own card.
+    var backTitle: String? = nil
+    var onBack: () -> Void = {}
+    let onClose: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var index = 0
+    @State private var forward = true
+
+    private var month: Int { PlanClock.month(for: planDate) }
+
+    private var pages: [CardPage] {
+        CardPage.pages(species: data.species.map(\.species),
+                       rowsPerPage: textSize.isAccessibilitySize ? 2 : 4,
+                       extras: data.extras)
+    }
+
+    var body: some View {
+        let pages = pages
+        // Data can change under an open card, so the index is clamped, not trusted.
+        let current = min(index, pages.count - 1)
+        VStack(alignment: .leading, spacing: 6) {
+            header(last: pages.count - 1, compact: pages[current] == .rules)
+            // Scrolls only when one page is taller than the card may be, as at
+            // the largest text sizes: nothing is ever clipped.
+            ViewThatFits(in: .vertical) {
+                page(pages[current])
+                ScrollView { page(pages[current]) }
+            }
+            .id(current)
+            .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
+            .clipped()
+            if pages.count > 1 { pager(current: current, count: pages.count) }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(width: Self.width)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 24).onEnded { drag in
+            guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
+            turn(drag.translation.width < 0 ? 1 : -1, from: current, count: pages.count)
+        })
+        .modifier(GlassCard())
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("selectionCard")
+    }
+
+    private func go(to target: Int, from current: Int) {
+        forward = target > current
+        withAnimation(.easeOut(duration: 0.2)) { index = target }
+    }
+
+    /// The arrows wrap.
+    private func turn(_ step: Int, from current: Int, count: Int) {
+        forward = step > 0
+        withAnimation(.easeOut(duration: 0.2)) { index = (current + step + count) % count }
+    }
+
+    /// `compact` drops the subtitle, so the rules text fits without scrolling.
+    private func header(last: Int, compact: Bool) -> some View {
+        HStack(alignment: .top, spacing: 2) {
+            if let backTitle {
+                iconButton("chevron.backward", label: "Back to \(backTitle)", id: "cardBackButton", action: onBack)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(data.title).font(.headline).lineLimit(2)
+                if !compact {
+                    Text(data.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            iconButton("exclamationmark.shield", label: "WDFW rules and guidance", id: "wdfwShieldButton") {
+                go(to: last, from: min(index, last))
+            }
+            .foregroundStyle(.tint)
+            iconButton("xmark", label: "Close", id: "closeCardButton", action: onClose)
+        }
+    }
+
+    private func iconButton(_ symbol: String, label: String, id: String,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).frame(width: 40, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
+    }
+
+    private func pager(current: Int, count: Int) -> some View {
+        HStack {
+            iconButton("chevron.left", label: "Previous page", id: "cardPreviousButton") {
+                turn(-1, from: current, count: count)
+            }
+            Spacer()
+            Group {
+                if count <= 9 {
+                    HStack(spacing: 6) {
+                        ForEach(0..<count, id: \.self) { dot in
+                            Circle()
+                                .fill(dot == current ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                                .frame(width: 6, height: 6)
+                        }
+                    }
+                } else {
+                    Text("\(current + 1) of \(count)").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Page \(current + 1) of \(count)")
+            .accessibilityIdentifier("cardPageLabel")
+            .accessibilityAdjustableAction { direction in
+                turn(direction == .increment ? 1 : -1, from: current, count: count)
+            }
+            Spacer()
+            iconButton("chevron.right", label: "Next page", id: "cardNextButton") {
+                turn(1, from: current, count: count)
+            }
+        }
+    }
+
+    private func page(_ page: CardPage) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            content(page)
+        }
+        .font(.subheadline)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func content(_ page: CardPage) -> some View {
+        switch page {
+        case .glance(let names, let isFirst):
+            glance(names, isFirst: isFirst)
+        case .species(let name):
+            if let season = data.species.first(where: { $0.species == name }) {
+                speciesPage(season)
+            }
+        case .protectedArea:
+            ProtectedAreaSection(check: data.protectedArea)
+        case .flow:
+            if let river = data.river {
+                RiverConditionsView(river: river, stats: stats, flow: flow,
+                                    flowsLoaded: flowsLoaded, planDate: planDate)
+            }
+        case .access:
+            AccessFactsView(site: data.site, pier: data.pier, isMarine: data.isMarine)
+        case .directions:
+            Text("Directions").font(.headline)
+            Text(data.site?.directions ?? "").font(.caption).foregroundStyle(.secondary)
+        case .lakeFacts:
+            if let lake = data.lake { LakeFactsSection(lake: lake) }
+        case .daylight:
+            if let coordinate = data.coordinate { DaylightView(coordinate: coordinate, planDate: planDate) }
+        case .tides:
+            if let coordinate = data.coordinate {
+                TidePredictionsView(coordinate: coordinate, planDate: planDate, isMarine: data.isMarine)
+            }
+        case .buoy:
+            if let coordinate = data.coordinate {
+                BuoyConditionsView(coordinate: coordinate, isMarine: data.isMarine)
+            }
+        case .weather:
+            if let coordinate = data.coordinate { PlanWeatherView(coordinate: coordinate, planDate: planDate) }
+        case .key:
+            key
+        case .rules:
+            rules
+        }
+    }
+
+    @ViewBuilder private func glance(_ names: [String], isFirst: Bool) -> some View {
+        if isFirst {
+            // Read before the guidance it qualifies.
+            if case .inside(let mpa) = data.protectedArea {
+                Label(mpa.headline, systemImage: "exclamationmark.shield")
+                    .font(.caption.weight(.semibold))
+            } else if case .unavailable = data.protectedArea, data.site != nil || data.pier != nil {
+                Label("Protected-area check unavailable", systemImage: "questionmark.circle")
+                    .font(.caption.weight(.semibold))
+            }
+            if data.isClosed {
+                ClosedBadge()
+                Text("WDFW lists this pier as closed. Check the WDFW page before you go.")
+                    .font(.caption)
+            }
+            if data.river != nil { RatingBadge(rating: data.rating) }
+        }
+        if !names.isEmpty {
+            Text("What's biting").font(.headline)
+                .accessibilityIdentifier("whatsBitingHeading")
+            ForEach(names, id: \.self) { name in
+                if let season = data.species.first(where: { $0.species == name }) {
+                    HStack {
+                        RatingBadge(rating: season.rating(inMonth: month))
+                        Text(season.species).accessibilityIdentifier("speciesName")
+                    }
+                    if season.riskMonths.contains(month) { verifyLabel }
+                }
+            }
+        } else if !data.emptyMessage.isEmpty {
+            Text(data.emptyMessage).foregroundStyle(.secondary)
+        }
+        if data.hiddenSpeciesCount > 0 {
+            Text("\(data.hiddenSpeciesCount) more not in season this month")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var verifyLabel: some View {
+        Label("Season varies — verify", systemImage: "exclamationmark.triangle")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("verifyBadge")
+    }
+
+    /// The note line is left off the card (spec decision 7).
+    @ViewBuilder private func speciesPage(_ season: SpeciesSeason) -> some View {
+        HStack {
+            RatingBadge(rating: season.rating(inMonth: month))
+            Text(season.species).font(.subheadline.weight(.semibold))
+        }
+        if let size = SpeciesSize.typical(for: season.species) {
+            Text("Typical size \(size.range)").font(.caption).foregroundStyle(.secondary)
+        }
+        if season.riskMonths.contains(month) {
+            verifyLabel
+            if let why = season.riskReason {
+                Text(why).font(.caption2).foregroundStyle(DS.Ink.fineprint)
+            }
+        }
+        SeasonRibbon(season: season, month: month, showsInitials: true)
+        if let bestTime = season.bestTime {
+            Label("Best time: \(bestTime)", systemImage: "clock")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        if let bait = season.bait {
+            Label(bait, systemImage: "fish").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var rules: some View {
+        if let urlString = guide?.wdfwURL, let url = URL(string: urlString) {
+            Link(destination: url) {
+                Label("Verify seasons & limits at WDFW", systemImage: "exclamationmark.shield")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .accessibilityIdentifier("wdfwLink")
+        }
+        if let disclaimer = guide?.disclaimer {
+            Text(disclaimer).font(.caption).foregroundStyle(.secondary)
+                .accessibilityIdentifier("guidanceDisclaimer")
+        }
+        Text("Not for navigation or safety decisions.").font(.caption).foregroundStyle(.secondary)
+        if let updated = guide?.updated {
+            Text("Guidance updated \(updated)").font(.caption2).foregroundStyle(DS.Ink.fineprint)
+        }
+    }
+
+    /// Its own page so the rules page fits without scrolling.
+    @ViewBuilder private var key: some View {
+        Text("Colour key").font(.headline)
+        RatingLegend()
+        if let name = data.directionsName, let coordinate = data.coordinate {
+            DirectionsButton(name: name, coordinate: coordinate)
+        }
+    }
+}

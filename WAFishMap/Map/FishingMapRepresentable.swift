@@ -77,6 +77,11 @@ struct FishingMapRepresentable: UIViewRepresentable {
     /// The map's scale after each camera move, in metres per point. A pin's clear
     /// circle is sized in points, so the view re-resolves it from this.
     var onMetersPerPoint: (Double) -> Void = { _ in }
+    /// Height the docked card covers, so Apple's Legal link and a fitted
+    /// selection stay above it.
+    var bottomInset: CGFloat = 0
+    /// A tap on the lit shape itself: it leaves a tapped site for its area.
+    var onTapLit: () -> Void = {}
     var onSelect: (SpotlightSelection) -> Void = { _ in }
     var onDismissSelection: () -> Void = {}
 
@@ -161,6 +166,8 @@ struct FishingMapRepresentable: UIViewRepresentable {
         context.coordinator.syncConfiguration(mapView)
         context.coordinator.syncOverlays(mapView)
         context.coordinator.syncRivers(mapView)
+        let margin = max(bottomInset, 8)
+        if mapView.layoutMargins.bottom != margin { mapView.layoutMargins.bottom = margin }
         context.coordinator.syncSpotlight(mapView)
         context.coordinator.syncCamera(mapView)
         context.coordinator.syncAnnotations(mapView)
@@ -354,7 +361,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
                 showRivers: parent.showRivers, rivers: parent.rivers, areas: parent.areas
             ) {
             case .ignore:
-                break
+                if parent.spotlight != nil { parent.onTapLit() }
             case .dismiss:
                 parent.onDismissSelection()
             case .select(let selection):
@@ -441,8 +448,8 @@ struct FishingMapRepresentable: UIViewRepresentable {
             // Before first layout there is nothing to fit into; try again later.
             guard mapView.bounds.width > 0 else { return }
             fittedSelection = selection
-            // A guess at the docked card until it exists to be measured.
-            let card = mapView.bounds.height / 4
+            // The card may not be measured yet, so allow its largest size.
+            let card = max(parent.bottomInset, mapView.bounds.height / 3)
             let insets = UIEdgeInsets(
                 top: mapView.safeAreaInsets.top + 24, left: 24,
                 bottom: mapView.safeAreaInsets.bottom + 24 + card, right: 24)

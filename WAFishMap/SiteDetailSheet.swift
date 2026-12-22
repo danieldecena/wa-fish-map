@@ -99,145 +99,42 @@ struct DirectionsButton: View {
     }
 }
 
-/// Shared "what's biting" list, used by both the launch and pier detail sheets.
-struct BitingNowView: View {
-    let fishery: AreaFishery?
-    let month: Int
-
-    private var inSeason: [SpeciesSeason] { fishery?.inSeason(month: month) ?? [] }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("What's biting").font(.headline)
-                .accessibilityIdentifier("whatsBitingHeading")
-            if fishery == nil {
-                Text("No seasonal guidance for this spot's area yet. Marker shown neutral.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            } else if inSeason.isEmpty {
-                Text("Nothing is peaking here this month. Check back closer to a run, and confirm openings with WDFW.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            } else {
-                ForEach(inSeason, id: \.species) { s in
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack {
-                            RatingBadge(rating: s.rating(inMonth: month))
-                            // Counts the species on screen for the UI test. It sits
-                            // on the name, not the card: an identifier on the card
-                            // container makes SwiftUI collapse it into one element
-                            // and the badge inside stops being queryable.
-                            Text(s.species).font(.subheadline.weight(.semibold))
-                                .accessibilityIdentifier("speciesName")
-                            if let size = SpeciesSize.typical(for: s.species) {
-                                Spacer(minLength: 8)
-                                VStack(spacing: 0) {
-                                    FishSilhouette(form: size.form)
-                                        .fill(.secondary)
-                                        .frame(width: size.iconPointSize * 1.15,
-                                               height: size.iconPointSize * 1.15 * size.form.aspect)
-                                        .frame(width: 56, height: 36)
-                                    Text(size.range).font(.caption2).foregroundStyle(.secondary)
-                                }
-                                .accessibilityElement(children: .ignore)
-                                .accessibilityLabel("Typical size \(size.range)")
-                            }
-                        }
-                        if s.riskMonths.contains(month) {
-                            Label("Season varies — verify", systemImage: "exclamationmark.triangle")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .accessibilityIdentifier("verifyBadge")
-                        }
-                        // Was "Best months: Jun, Jul, Aug". That reads the
-                        // same as "Mar, Jul, Nov" while being a completely
-                        // different fishery, so the shape is drawn instead.
-                        SeasonRibbon(season: s, month: month)
-                            .padding(.top, 2)
-                        if let bestTime = s.bestTime {
-                            Label("Best time: \(bestTime)", systemImage: "clock")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        if s.riskMonths.contains(month), let why = s.riskReason {
-                            Text(why)
-                                .font(.caption2)
-                                .foregroundStyle(DS.Ink.fineprint)
-                        }
-                        if let bait = s.bait {
-                            Label(bait, systemImage: "fish")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        if let note = s.note {
-                            Text(note).font(.caption2).foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
-                    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
-                }
-            }
-        }
-    }
-
-}
-
-/// Shared "Before you go" disclaimer + WDFW link, used by both detail sheets.
-struct GuidanceFooter: View {
-    let guide: FisheryGuide?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Before you go").font(.headline)
-            if let urlString = guide?.wdfwURL, let url = URL(string: urlString) {
-                Link(destination: url) {
-                    Label("Verify seasons & limits at WDFW", systemImage: "exclamationmark.shield")
-                        .font(.subheadline.weight(.semibold))
-                }
-                .accessibilityIdentifier("wdfwLink")
-            }
-            if let disclaimer = guide?.disclaimer {
-                Text(disclaimer).font(.caption).foregroundStyle(.secondary)
-                    .accessibilityIdentifier("guidanceDisclaimer")
-            }
-            Text("Not for navigation or safety decisions.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if let updated = guide?.updated {
-                Text("Guidance updated \(updated)").font(.caption2).foregroundStyle(DS.Ink.fineprint)
-            }
-            // The map's colour key lives here since the bottom card went: this
-            // footer is on every detail sheet.
-            RatingLegend()
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // Neutral, not yellow: a yellow wash is also the Fair rating, and both
-        // appear on this sheet — a reader had no way to tell a caution from a
-        // rating. The shield glyph and the heading carry the caution.
-        .background(DS.Surface.advisory,
-                    in: RoundedRectangle(cornerRadius: DS.Surface.advisoryRadius))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("guidanceFooter")
-    }
-}
-
 /// Compact color key for the marker ratings.
 struct RatingLegend: View {
     var body: some View {
-        HStack(spacing: 10) {
-            ForEach([FishingRating.excellent, .good, .fair, .poor], id: \.rawValue) { r in
-                HStack(spacing: 3) {
-                    Circle().fill(r.color).frame(width: 8, height: 8)
-                    Text(r.label).font(DS.TypeScale.legend).foregroundStyle(.secondary)
-                }
+        // One row where it fits; two on the narrow card.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                entries([.excellent, .good, .fair, .poor])
+                noData
             }
-            HStack(spacing: 3) {
-                Circle().fill(.gray).frame(width: 8, height: 8)
-                Text("No data").font(DS.TypeScale.legend).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 10) { entries([.excellent, .good, .fair]) }
+                HStack(spacing: 10) {
+                    entries([.poor])
+                    noData
+                }
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Map key: red Prime, orange Good, yellow Fair, blue Slow, gray No data. "
             + "A pin with a small warning badge means the season may be closed, verify with WDFW; "
             + "a faded pin is closed.")
+    }
+
+    private func entries(_ ratings: [FishingRating]) -> some View {
+        ForEach(ratings, id: \.rawValue) { r in
+            entry(r.color, r.label)
+        }
+    }
+
+    private var noData: some View { entry(.gray, "No data") }
+
+    private func entry(_ color: Color, _ label: String) -> some View {
+        HStack(spacing: 3) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(label).font(DS.TypeScale.legend).foregroundStyle(.secondary).fixedSize()
+        }
     }
 }
 
@@ -320,204 +217,3 @@ struct LakeFactsSection: View {
     }
 }
 
-/// Detail shown when a launch/shore marker is tapped.
-struct SiteDetailSheet: View {
-    let site: AccessSite
-    let fishery: AreaFishery?
-    let isMarine: Bool
-    let guide: FisheryGuide?
-    let planDate: Date
-    var protectedAreaCheck: ProtectedAreaCheck = .unavailable
-    /// The map's species filter, if any. Threaded through so the header badge
-    /// agrees with the pin colour, which is already species-aware
-    /// (`FishingMapModel.rating(for:month:species:)`).
-    var species: String? = nil
-    /// The WDFW lake this launch sits on, when `Lake.match` found exactly one.
-    var lake: Lake? = nil
-
-    private var month: Int { PlanClock.month(for: planDate) }
-    private var rating: FishingRating? { fishery?.rating(inMonth: month, species: species) }
-    private var inSeason: [SpeciesSeason] { fishery?.inSeason(month: month) ?? [] }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    header
-                    // The guidance leads: it is what the medium detent shows
-                    // and the one thing this app knows that Maps does not.
-                    // The protected-area qualifier stays above it and the
-                    // footer right after it, since both qualify it.
-                    ProtectedAreaSection(check: protectedAreaCheck)
-                    BitingNowView(fishery: fishery, month: month)
-                    GuidanceFooter(guide: guide)
-                    facilitySection
-                    DirectionsButton(name: site.facilityName, coordinate: site.coordinate)
-                    amenitiesSection
-                    if let lake { LakeFactsSection(lake: lake) }
-                    DaylightView(coordinate: site.coordinate, planDate: planDate)
-                    TidePredictionsView(
-                        coordinate: site.coordinate,
-                        planDate: planDate,
-                        isMarine: isMarine
-                    )
-                    BuoyConditionsView(coordinate: site.coordinate, isMarine: isMarine)
-                    PlanWeatherView(coordinate: site.coordinate, planDate: planDate)
-                    if !site.directions.isEmpty { directionsSection }
-                }
-                .padding()
-            }
-            .navigationTitle(site.facilityName)
-            .navigationBarTitleDisplayMode(.inline)
-            // The badge + subtitle row is the first thing in the scroll view, so
-            // a transparent bar let the title draw straight through it
-            // ("Public fishin{Les Davis Pier}g pier"). An opaque bar gives the
-            // content something to scroll under instead of into.
-            .toolbarBackground(.visible, for: .navigationBar)
-        }
-        // Lets a UI test wait for the sheet before asserting the *absence* of the
-        // verify badge; without it an absence check can pass by running early.
-        .accessibilityIdentifier("siteDetailSheet")
-    }
-
-    private var header: some View {
-        HStack(spacing: 10) {
-            RatingBadge(rating: rating)
-            Text(headerSummary)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var headerSummary: String {
-        if fishery == nil {
-            return site.countyName.isEmpty ? "Launch" : "\(site.countyName) County"
-        }
-        if inSeason.isEmpty { return "No standout species this month" }
-        return "Biting now: \(inSeason.prefix(2).map(\.species).joined(separator: ", "))"
-    }
-
-    private var facilitySection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label("\(site.countyName) County", systemImage: "mappin.and.ellipse")
-            Label(isMarine ? "Marine water" : "Freshwater",
-                  systemImage: isMarine ? "water.waves" : "drop")
-            Label(site.hasLaunch ? "\(site.launchSurface.label) boat launch" : "Shore / bank access",
-                  systemImage: site.hasLaunch ? "ferry" : "figure.fishing")
-            Label(site.hasRestrooms ? "Restrooms on site" : "No restrooms",
-                  systemImage: site.hasRestrooms ? "checkmark.circle" : "xmark.circle")
-                .foregroundStyle(site.hasRestrooms ? .primary : .secondary)
-        }
-        .font(.subheadline)
-    }
-
-    @ViewBuilder private var amenitiesSection: some View {
-        let hasAmenities = site.hasCamping || site.ada.any
-            || !site.openDates.isEmpty || !site.publicNotes.isEmpty
-        if hasAmenities {
-            VStack(alignment: .leading, spacing: 6) {
-                if site.hasCamping {
-                    Label("Camping", systemImage: "tent")
-                }
-                if site.ada.any {
-                    Label(adaSummary, systemImage: "figure.roll")
-                }
-                if !site.openDates.isEmpty {
-                    Label("Open: \(site.openDates)", systemImage: "calendar")
-                }
-                if !site.publicNotes.isEmpty {
-                    Text(site.publicNotes)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .font(.subheadline)
-        }
-    }
-
-    private var adaSummary: String {
-        var parts: [String] = []
-        if site.ada.parking { parts.append("parking") }
-        if site.ada.restroom { parts.append("restroom") }
-        if site.ada.dock { parts.append("dock") }
-        if site.ada.boatLaunch { parts.append("launch") }
-        return "ADA access: " + parts.joined(separator: ", ")
-    }
-
-    private var directionsSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Directions").font(.headline)
-            Text(site.directions).font(.caption).foregroundStyle(.secondary)
-        }
-    }
-}
-
-/// Detail shown when a public fishing pier is tapped.
-struct PierDetailSheet: View {
-    let pier: FishingPier
-    let fishery: AreaFishery?
-    let isMarine: Bool
-    let guide: FisheryGuide?
-    let planDate: Date
-    var protectedAreaCheck: ProtectedAreaCheck = .unavailable
-    /// The map's species filter, if any. Threaded through so the header badge
-    /// agrees with the pin colour, which is already species-aware — mirrors
-    /// `SiteDetailSheet.species`.
-    var species: String? = nil
-
-    private var month: Int { PlanClock.month(for: planDate) }
-    private var rating: FishingRating? { fishery?.rating(inMonth: month, species: species) }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    HStack(spacing: 10) {
-                        if pier.isClosed {
-                            ClosedBadge()
-                        } else {
-                            RatingBadge(rating: rating)
-                        }
-                        Text("Public fishing pier").font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    if pier.isClosed {
-                        Text("WDFW lists this pier as closed. Check the WDFW page before you go.")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    ProtectedAreaSection(check: protectedAreaCheck)
-                    BitingNowView(fishery: fishery, month: month)
-                    GuidanceFooter(guide: guide)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Label("\(pier.countyName) County", systemImage: "mappin.and.ellipse")
-                        Label(isMarine ? "Marine water" : "Freshwater",
-                              systemImage: isMarine ? "water.waves" : "drop")
-                        if let url = URL(string: pier.websiteURL), !pier.websiteURL.isEmpty {
-                            Link(destination: url) {
-                                Label("Pier details (WDFW)", systemImage: "link")
-                            }
-                        }
-                    }
-                    .font(.subheadline)
-                    DirectionsButton(name: pier.name, coordinate: pier.coordinate)
-                    DaylightView(coordinate: pier.coordinate, planDate: planDate)
-                    TidePredictionsView(
-                        coordinate: pier.coordinate,
-                        planDate: planDate,
-                        isMarine: isMarine
-                    )
-                    BuoyConditionsView(coordinate: pier.coordinate, isMarine: isMarine)
-                    PlanWeatherView(coordinate: pier.coordinate, planDate: planDate)
-                }
-                .padding()
-            }
-            .navigationTitle(pier.name)
-            .navigationBarTitleDisplayMode(.inline)
-            // The badge + subtitle row is the first thing in the scroll view, so
-            // a transparent bar let the title draw straight through it
-            // ("Public fishin{Les Davis Pier}g pier"). An opaque bar gives the
-            // content something to scroll under instead of into.
-            .toolbarBackground(.visible, for: .navigationBar)
-        }
-        .accessibilityIdentifier("pierDetailSheet")
-    }
-}

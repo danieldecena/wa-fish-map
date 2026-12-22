@@ -1,6 +1,6 @@
 import Foundation
 
-enum SpotlightSelection: Equatable {
+enum SpotlightSelection: Hashable {
     case area(MarineArea.ID), river(River.ID), lake(Lake.ID), pin(String)
 }
 
