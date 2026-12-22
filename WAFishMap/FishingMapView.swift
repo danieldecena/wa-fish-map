@@ -425,6 +425,12 @@ struct FishingMapView: View {
                 nowButton
                 infoButton
             }
+            // A phone keeps one row by going to icons. It gives up the light
+            // hint (also in the info popover), then the chip's time, before
+            // taking a second row.
+            compactRow(showsHint: true, shortDate: false)
+            compactRow(showsHint: false, shortDate: false)
+            compactRow(showsHint: false, shortDate: true)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 10) {
                     planPicker
@@ -464,6 +470,25 @@ struct FishingMapView: View {
         .padding(sizeClass == .regular ? 12 : 8)
     }
 
+    private func compactRow(showsHint: Bool, shortDate: Bool) -> some View {
+        HStack(spacing: 8) {
+            planChip(shortDate: shortDate)
+            nowButton
+            // A chosen species stays named: an icon alone would hide what the
+            // map is filtered to.
+            if selectedSpecies == nil {
+                speciesMenu.labelStyle(.iconOnly)
+            } else {
+                speciesMenu
+            }
+            riversToggle.labelStyle(.iconOnly)
+            if MapLayers.heatEnabled { heatToggle.labelStyle(.iconOnly) }
+            Spacer(minLength: 0)
+            if showsHint { timeOfDayHint.labelStyle(.iconOnly) }
+            infoButton
+        }
+    }
+
     /// One button that says when, and opens the picker when asked.
     ///
     /// This was a compact `DatePicker`, whose date and time pills ignore
@@ -475,8 +500,12 @@ struct FishingMapView: View {
     /// copies of the same sun/moon glyph in one bar was the header spending
     /// width to say the same thing twice.
     private var planPicker: some View {
+        planChip(shortDate: false)
+    }
+
+    private func planChip(shortDate: Bool) -> some View {
         Button { showPlanPicker.toggle() } label: {
-            Label(Self.planLabel(planDate), systemImage: "calendar")
+            Label(shortDate ? Self.planDayLabel(planDate) : Self.planLabel(planDate), systemImage: "calendar")
                 .font(DS.TypeScale.control)
                 .lineLimit(1)
         }
@@ -498,6 +527,10 @@ struct FishingMapView: View {
 
     /// "Sep 20, 2:33 AM" -- short enough for a chip, and it must carry both
     /// halves, since the two pills it replaces each carried one.
+    static func planDayLabel(_ date: Date, calendar: Calendar = .pacific) -> String {
+        String(planLabel(date, calendar: calendar).prefix { $0 != "," })
+    }
+
     static func planLabel(_ date: Date, calendar: Calendar = .pacific) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -517,7 +550,6 @@ struct FishingMapView: View {
         Label(timeOfDay.label, systemImage: timeOfDay.symbol)
             .font(DS.TypeScale.control)
             .foregroundStyle(timeOfDay.isPrimeLight ? .green : .secondary)
-            .labelStyle(.titleAndIcon)
             .fixedSize()
             .accessibilityLabel("\(timeOfDay.label). \(timeOfDay.lightHint)")
     }
