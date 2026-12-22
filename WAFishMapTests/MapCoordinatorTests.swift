@@ -492,8 +492,10 @@ struct MapCoordinatorTests {
     /// Hosts the real representable in a window, so `makeUIView` runs and the
     /// trait registration it makes is the one under test. A direct call to
     /// `rebuildSpotlight` would stay green with the registration deleted.
-    private static func hostedMap(spotlight: SpotlightState, heatZones: [HeatZone] = []) -> (UIWindow, MKMapView)? {
-        let host = UIHostingController(rootView: representable(heatZones: heatZones, spotlight: spotlight))
+    private static func hostedMap(spotlight: SpotlightState, heatZones: [HeatZone] = [],
+                                  annotations: [SiteAnnotation] = []) -> (UIWindow, MKMapView)? {
+        let host = UIHostingController(rootView: representable(
+            annotations: annotations, heatZones: heatZones, spotlight: spotlight))
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         window.rootViewController = host
         window.makeKeyAndVisible()
@@ -690,5 +692,113 @@ struct MapCoordinatorTests {
         await Self.settle()
         #expect(mapView.selectedAnnotations.isEmpty)
         #expect(box.writes == 0 && box.id == pin.id)
+    }
+
+    // MARK: Spotlight dimming
+
+    private static func pin(_ name: String, rating: FishingRating? = nil, lon: Double = -122.45) -> SiteAnnotation {
+        SiteAnnotation(site: site(name, lon: lon, lat: 47.55), rating: rating)
+    }
+
+    private static func lit(_ pins: [SiteAnnotation]) -> SpotlightState {
+        SpotlightState(shape: .rings(tapArea.ringGroups.map(\.outer)), memberIDs: Set(pins.map(\.id)))
+    }
+
+    private static func coordinator(_ spotlight: SpotlightState?) -> FishingMapRepresentable.Coordinator {
+        FishingMapRepresentable.Coordinator(representable(spotlight: spotlight))
+    }
+
+    @Test func aDimmedMarkerIsFaintButStillFindable() {
+        #expect(MarkerMetrics.spotlightAlpha(lit: true) == 1)
+        let dimmed = MarkerMetrics.spotlightAlpha(lit: false)
+        #expect(dimmed < 0.5 && dimmed > 0.1)
+    }
+
+    @Test func aPinOutsideTheSelectionFadesAndLosesItsNameUntilItCloses() {
+        let member = Self.pin("Member"), other = Self.pin("Other")
+        let memberView = SiteMarkerView(annotation: member, reuseIdentifier: nil)
+        let otherView = SiteMarkerView(annotation: other, reuseIdentifier: nil)
+        let mapView = Self.tappableMap()
+        let open = Self.coordinator(Self.lit([member]))
+        open.applySpotlight(to: memberView, in: mapView)
+        open.applySpotlight(to: otherView, in: mapView)
+        #expect(memberView.alpha == 1 && memberView.titleVisibility == .adaptive)
+        #expect(otherView.alpha == MarkerMetrics.spotlightAlpha(lit: false))
+        #expect(otherView.titleVisibility == .hidden)
+        #expect(otherView.accessibilityLabel == other.spokenSummary)
+
+        Self.coordinator(nil).applySpotlight(to: otherView, in: mapView)
+        #expect(otherView.alpha == 1 && otherView.titleVisibility == .adaptive)
+        #expect(otherView.displayPriority == .defaultLow)
+    }
+
+    @Test func aClosedPierStaysFaintWhenLitAndFainterWhenNot() {
+        let closed = SiteAnnotation(pier: FishingPier(
+            name: "Dock (CLOSED)", countyName: "King", websiteURL: "",
+            coordinate: LonLat(longitude: -122.45, latitude: 47.55)))
+        #expect(closed.isClosed)
+        let view = SiteMarkerView(annotation: closed, reuseIdentifier: nil)
+        let base = view.alpha
+        #expect(base < 1)
+        let mapView = Self.tappableMap()
+        Self.coordinator(Self.lit([closed])).applySpotlight(to: view, in: mapView)
+        #expect(view.alpha == base)
+        Self.coordinator(Self.lit([])).applySpotlight(to: view, in: mapView)
+        #expect(abs(view.alpha - base * MarkerMetrics.spotlightAlpha(lit: false)) < 0.001)
+    }
+
+    @Test func aClusterStaysLitForOneMemberAndIsNamedAfterIt() {
+        let other = Self.pin("Other"), member = Self.pin("Member")
+        let cluster = MKClusterAnnotation(memberAnnotations: [other, member])
+        cluster.title = "Other"
+        let view = SiteClusterView(annotation: cluster, reuseIdentifier: nil)
+        let mapView = Self.tappableMap()
+        Self.coordinator(Self.lit([member])).applySpotlight(to: view, in: mapView)
+        #expect(view.alpha == 1 && view.titleVisibility == .adaptive)
+        #expect(cluster.title == "Member")
+        Self.coordinator(Self.lit([])).applySpotlight(to: view, in: mapView)
+        #expect(view.alpha == MarkerMetrics.spotlightAlpha(lit: false))
+        #expect(view.titleVisibility == .hidden)
+    }
+
+    @Test func aBetterRatedMemberOutranksAWorseOneForItsName() {
+        let good = Self.pin("Good", rating: .excellent), poor = Self.pin("Poor", rating: .poor)
+        let goodView = SiteMarkerView(annotation: good, reuseIdentifier: nil)
+        let poorView = SiteMarkerView(annotation: poor, reuseIdentifier: nil)
+        let mapView = Self.tappableMap()
+        let open = Self.coordinator(Self.lit([good, poor]))
+        open.applySpotlight(to: goodView, in: mapView)
+        open.applySpotlight(to: poorView, in: mapView)
+        #expect(goodView.displayPriority.rawValue > poorView.displayPriority.rawValue)
+        #expect(poorView.displayPriority.rawValue > MKFeatureDisplayPriority.defaultLow.rawValue)
+        #expect(goodView.displayPriority.rawValue < MKFeatureDisplayPriority.required.rawValue)
+    }
+
+    @Test func anAreaCapsuleDimsOutsideTheLitShape() {
+        let inside = AreaLabelView(annotation: AreaLabelAnnotation(area: Self.tapArea), reuseIdentifier: nil)
+        let outside = AreaLabelView(
+            annotation: AreaLabelAnnotation(area: Self.area("9", lon: -123.5, lat: 48.5)), reuseIdentifier: nil)
+        let mapView = Self.tappableMap()
+        let open = Self.coordinator(Self.lit([]))
+        open.applySpotlight(to: inside, in: mapView)
+        open.applySpotlight(to: outside, in: mapView)
+        #expect(inside.alpha == 1)
+        #expect(outside.alpha == MarkerMetrics.spotlightAlpha(lit: false))
+    }
+
+    /// Through the live map: closing a selection restyles the views that are
+    /// already on screen.
+    @Test func theMapFadesTheViewsItAlreadyShows() async throws {
+        let other = Self.pin("Other")
+        let (window, mapView) = try #require(Self.hostedMap(spotlight: Self.lit([]), annotations: [other]))
+        defer { window.isHidden = true }
+        let faded = MarkerMetrics.spotlightAlpha(lit: false)
+        await Self.wait(upTo: 5) { mapView.view(for: other)?.alpha == faded }
+        #expect(mapView.view(for: other)?.alpha == faded)
+
+        let host = try #require(window.rootViewController as? UIHostingController<FishingMapRepresentable>)
+        host.rootView = Self.representable(annotations: [other])
+        await Self.wait(upTo: 5) { mapView.view(for: other)?.alpha == 1 }
+        #expect(mapView.view(for: other)?.alpha == 1)
     }
 }

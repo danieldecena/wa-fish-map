@@ -367,6 +367,58 @@ struct FishingMapRepresentable: UIViewRepresentable {
             mapView.removeOverlays(spotlightOverlays)
             spotlightOverlays = parent.spotlight.map(SpotlightOverlays.overlays(for:)) ?? []
             mapView.addOverlays(spotlightOverlays, level: .aboveLabels)
+            restyleAnnotations(mapView)
+        }
+
+        /// Fades and unnames what the open selection leaves out, and restores it
+        /// when there is none.
+        func applySpotlight(to view: MKAnnotationView, in mapView: MKMapView) {
+            let state = parent.spotlight
+            switch view.annotation {
+            case let site as SiteAnnotation:
+                let lit = state?.isLit(siteID: site.id) ?? true
+                view.alpha = SiteMarkerView.restingAlpha(site) * MarkerMetrics.spotlightAlpha(lit: lit)
+                (view as? MKMarkerAnnotationView)?.titleVisibility = lit ? .adaptive : .hidden
+                view.displayPriority = state != nil && lit
+                    ? Self.memberPriority(site, in: mapView) : .defaultLow
+            case let cluster as MKClusterAnnotation:
+                let members = cluster.memberAnnotations.compactMap { $0 as? SiteAnnotation }
+                let litMembers = members.filter { state?.isLit(siteID: $0.id) ?? true }
+                view.alpha = MarkerMetrics.spotlightAlpha(lit: !litMembers.isEmpty)
+                (view as? MKMarkerAnnotationView)?.titleVisibility = litMembers.isEmpty ? .hidden : .adaptive
+                // A lit cluster must not be named after a site outside the selection.
+                cluster.title = Self.clusterTitle(for: litMembers.isEmpty ? members : litMembers)
+            case let label as AreaLabelAnnotation:
+                let point = LonLat(longitude: label.coordinate.longitude, latitude: label.coordinate.latitude)
+                let lit = state.map { MapTapRouting.isInside($0.shape, point, toleranceMeters: 0) } ?? true
+                view.alpha = MarkerMetrics.spotlightAlpha(lit: lit)
+            default:
+                break
+            }
+        }
+
+        /// MapKit hides a title that collides with a higher priority one, so the
+        /// better rated member keeps its name, then the one nearer the centre.
+        static func memberPriority(_ site: SiteAnnotation, in mapView: MKMapView) -> MKFeatureDisplayPriority {
+            let rect = mapView.visibleMapRect
+            let point = MKMapPoint(site.coordinate)
+            let offset = hypot(point.x - rect.midX, point.y - rect.midY)
+            let span = max(hypot(rect.width, rect.height) / 2, 1)
+            let nearness = Float(max(0, 1 - offset / span))
+            let rank = Float((site.rating?.rawValue ?? -1) + 1)
+            return MKFeatureDisplayPriority(rawValue: 300 + rank * 100 + nearness * 90)
+        }
+
+        private func restyleAnnotations(_ mapView: MKMapView) {
+            for annotation in mapView.annotations {
+                if let view = mapView.view(for: annotation) {
+                    applySpotlight(to: view, in: mapView)
+                }
+            }
+        }
+
+        func mapView(_ mapView: MKMapView, didAdd views: [MKAnnotationView]) {
+            views.forEach { applySpotlight(to: $0, in: mapView) }
         }
 
         func rebuildSpotlight(_ mapView: MKMapView) {
@@ -662,6 +714,8 @@ struct FishingMapRepresentable: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+            // Nearness to the centre has moved, and clusters may have reformed.
+            if parent.spotlight != nil { restyleAnnotations(mapView) }
             let center = mapView.centerCoordinate
             let distance = mapView.camera.centerCoordinateDistance
             let metersPerPoint = Self.metersPerPoint(of: mapView)
