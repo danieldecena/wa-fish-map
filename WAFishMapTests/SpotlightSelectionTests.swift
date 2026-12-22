@@ -163,6 +163,22 @@ struct SpotlightSelectionTests {
         #expect(circleRadius >= Self.metres(centre, ramp.coordinate))
     }
 
+    @Test func aLakeCircleHoldsTheFarthestMemberStrictlyInside() throws {
+        let lake = Self.lake(acres: 100)
+        // Past the area-equivalent radius, so the member decides the size: the
+        // marker is a few dozen points wide and must not sit on the edge.
+        let ramp = Self.site("ramp", -122.0 + 600 * Self.degreesPerMetre, 47.5, lakeID: lake.id)
+
+        let state = try #require(Self.resolve(.lake(lake.id), lakes: [lake], sites: [ramp]))
+        guard case .circle(let center, let radius) = state.shape else {
+            Issue.record("expected a circle, got \(state.shape)")
+            return
+        }
+        let distance = Self.metres(center, ramp.coordinate)
+        #expect(distance < radius)
+        #expect(radius >= distance * SpotlightModel.lakeMemberClearance)
+    }
+
     @Test func aLakeWithNoAcresStillGetsACircleFromItsMembers() throws {
         let lake = Self.lake(acres: nil)
         let ramp = Self.site("ramp", -122.0 + 300 * Self.degreesPerMetre, 47.5, lakeID: lake.id)
@@ -194,6 +210,19 @@ struct SpotlightSelectionTests {
         #expect(state.shape == .circle(center: pier.coordinate, radiusMeters: Self.pinRadius))
         #expect(state.isLit(siteID: "pier"))
         #expect(!state.isLit(siteID: "neighbour"))
+    }
+
+    @Test func aPinsClearCircleIsAFixedNumberOfPointsAtTheCurrentZoom() {
+        let near = SpotlightModel.pinRadiusMeters(metersPerPoint: 2)
+        let far = SpotlightModel.pinRadiusMeters(metersPerPoint: 200)
+        #expect(near == 2 * SpotlightModel.pinClearRadiusPoints)
+        #expect(far == 200 * SpotlightModel.pinClearRadiusPoints)
+        #expect(far > near)
+    }
+
+    @Test func aPinsClearCircleFallsBackBeforeTheMapHasReportedItsScale() {
+        #expect(SpotlightModel.pinRadiusMeters(metersPerPoint: nil) == SpotlightModel.fallbackPinRadiusMeters)
+        #expect(SpotlightModel.pinRadiusMeters(metersPerPoint: 0) == SpotlightModel.fallbackPinRadiusMeters)
     }
 
     // MARK: Unknown ids

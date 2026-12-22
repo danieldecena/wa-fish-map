@@ -19,6 +19,9 @@ struct FishingMapView: View {
     /// What `selection` lights. Held rather than derived: resolving walks every
     /// site, and the body re-runs on each camera move.
     @State private var spotlight: SpotlightState?
+    /// The map's scale at the current zoom, nil until it first reports. It sizes
+    /// a pin's clear circle, so only a pin selection reads it.
+    @State private var metersPerPoint: Double?
     @State private var showDisclaimer = false
     @State private var heatZones: [HeatZone] = []
     /// Camera altitude in meters; starts far out so area labels stay hidden until the
@@ -114,6 +117,7 @@ struct FishingMapView: View {
             recenterRequested: $recenterRequested,
             locationFix: location.fix,
             spotlight: spotlight,
+            onMetersPerPoint: { metersPerPoint = $0 },
             onSelect: { apply(selectionState.afterSelect($0)) },
             onDismissSelection: { apply(selectionState.afterDismiss()) }
         )
@@ -214,6 +218,9 @@ struct FishingMapView: View {
         }
         .onChange(of: selectedSpecies) { recomputeHeatZones() }
         .onChange(of: selection) { refreshSpotlight() }
+        .onChange(of: metersPerPoint) {
+            if case .pin? = selection { refreshSpotlight() }
+        }
         .onChange(of: spotlightInputs) { refreshSpotlight() }
         .onChange(of: location.fix?.latitude) { recenterOnFixIfAppropriate() }
     }
@@ -356,7 +363,7 @@ struct FishingMapView: View {
     }
 
     private func refreshSpotlight() {
-        spotlight = selection.flatMap { model.spotlight(for: $0) }
+        spotlight = selection.flatMap { model.spotlight(for: $0, metersPerPoint: metersPerPoint) }
     }
 
     // The detail presentations below are the iPad inspector only: on iPhone the

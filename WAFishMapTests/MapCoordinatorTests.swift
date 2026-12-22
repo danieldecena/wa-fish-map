@@ -436,6 +436,166 @@ struct MapCoordinatorTests {
         #expect(log.selections.isEmpty)
     }
 
+    // MARK: The spotlight overlays
+
+    private static func spotlightOverlays(in mapView: MKMapView) -> [MKOverlay] {
+        mapView.overlays.filter {
+            $0 is SpotlightDimPolygon || $0 is SpotlightOutlinePolygon || $0 is SpotlightLine
+        }
+    }
+
+    @Test func aSelectionAddsItsOverlaysAndClosingItRemovesThem() {
+        let mapView = MKMapView(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        let coordinator = FishingMapRepresentable.Coordinator(Self.representable())
+        coordinator.syncSpotlight(mapView)
+        #expect(Self.spotlightOverlays(in: mapView).isEmpty)
+
+        let state = SpotlightState(shape: .rings(Self.tapArea.ringGroups.map(\.outer)), memberIDs: [])
+        coordinator.parent = Self.representable(spotlight: state)
+        coordinator.syncSpotlight(mapView)
+        let drawn = Self.spotlightOverlays(in: mapView)
+        #expect(drawn.contains { $0 is SpotlightDimPolygon })
+        #expect(drawn.count == 4)
+
+        coordinator.parent = Self.representable()
+        coordinator.syncSpotlight(mapView)
+        #expect(Self.spotlightOverlays(in: mapView).isEmpty)
+    }
+
+    @Test func aRatingChangeDoesNotRebuildTheDim() throws {
+        let mapView = MKMapView(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        let state = SpotlightState(shape: .rings(Self.tapArea.ringGroups.map(\.outer)), memberIDs: ["a"])
+        let coordinator = FishingMapRepresentable.Coordinator(Self.representable(spotlight: state))
+        coordinator.syncSpotlight(mapView)
+        let before = Self.spotlightOverlays(in: mapView)
+
+        coordinator.parent = Self.representable(areaColors: ["10": .red], spotlight: state)
+        coordinator.syncSpotlight(mapView)
+        let after = Self.spotlightOverlays(in: mapView)
+        #expect(before.count == after.count)
+        #expect(zip(before, after).allSatisfy { $0.0 === $0.1 })
+    }
+
+    @Test func anAppearanceChangeRebuildsTheOverlaysSoTheyTakeTheNewColours() {
+        let mapView = MKMapView(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        let state = SpotlightState(shape: .rings(Self.tapArea.ringGroups.map(\.outer)), memberIDs: [])
+        let coordinator = FishingMapRepresentable.Coordinator(Self.representable(spotlight: state))
+        coordinator.syncSpotlight(mapView)
+        let before = Self.spotlightOverlays(in: mapView)
+
+        coordinator.rebuildSpotlight(mapView)
+        let after = Self.spotlightOverlays(in: mapView)
+        #expect(after.count == before.count)
+        #expect(zip(before, after).allSatisfy { $0.0 !== $0.1 })
+    }
+
+    /// Hosts the real representable in a window, so `makeUIView` runs and the
+    /// trait registration it makes is the one under test. A direct call to
+    /// `rebuildSpotlight` would stay green with the registration deleted.
+    private static func hostedMap(spotlight: SpotlightState, heatZones: [HeatZone] = []) -> (UIWindow, MKMapView)? {
+        let host = UIHostingController(rootView: representable(heatZones: heatZones, spotlight: spotlight))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        host.view.layoutIfNeeded()
+        func find(in view: UIView) -> MKMapView? {
+            if let map = view as? MKMapView { return map }
+            return view.subviews.lazy.compactMap(find(in:)).first
+        }
+        return find(in: host.view).map { (window, $0) }
+    }
+
+    /// Polls the run loop until `condition` holds or `seconds` pass; the caller
+    /// asserts, so a timeout is a failed expectation and not a silent pass.
+    private static func wait(upTo seconds: Double, _ condition: () -> Bool) async {
+        let deadline = Date().addingTimeInterval(seconds)
+        while !condition() && Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    /// The real update pass, not a hand-made call order: the dim has to be added
+    /// after the heat cells at their level, or it would not cover them.
+    @Test func theRealUpdatePassAddsTheDimAfterTheHeatCells() async throws {
+        let zone = HeatZone(id: 1, center: LonLat(longitude: -122.45, latitude: 47.55), cellDegrees: 0.05, intensity: 0.5)
+        let state = SpotlightState(shape: .rings(Self.tapArea.ringGroups.map(\.outer)), memberIDs: [])
+        let (window, mapView) = try #require(Self.hostedMap(spotlight: state, heatZones: [zone]))
+        defer { window.isHidden = true }
+        await Self.wait(upTo: 2) { !Self.spotlightOverlays(in: mapView).isEmpty }
+
+        let overlays = mapView.overlays(in: .aboveLabels)
+        let heat = overlays.firstIndex { ($0 as? RatedPolygon)?.isHeat == true }
+        let dim = overlays.firstIndex { $0 is SpotlightDimPolygon }
+        try #require(heat != nil && dim != nil)
+        #expect(try #require(dim) > (try #require(heat)))
+    }
+
+    @Test func anAppearanceSwitchOnTheLiveMapRebuildsTheSpotlightOverlays() async throws {
+        let state = SpotlightState(shape: .rings(Self.tapArea.ringGroups.map(\.outer)), memberIDs: [])
+        let (window, mapView) = try #require(Self.hostedMap(spotlight: state))
+        defer { window.isHidden = true }
+        // Hosting, layout and the first update arrive over a few run-loop turns.
+        await Self.wait(upTo: 2) { !Self.spotlightOverlays(in: mapView).isEmpty }
+        let before = Self.spotlightOverlays(in: mapView)
+        // Control: without overlays to replace, the check below could not fail.
+        try #require(!before.isEmpty)
+
+        mapView.overrideUserInterfaceStyle = mapView.traitCollection.userInterfaceStyle == .dark ? .light : .dark
+        window.layoutIfNeeded()
+        await Self.wait(upTo: 2) {
+            let now = Self.spotlightOverlays(in: mapView)
+            return now.count == before.count && zip(before, now).allSatisfy { $0.0 !== $0.1 }
+        }
+        let after = Self.spotlightOverlays(in: mapView)
+        #expect(after.count == before.count)
+        #expect(zip(before, after).allSatisfy { $0.0 !== $0.1 })
+    }
+
+    @Test func switchingTheSelectionReplacesTheOldOverlays() {
+        let mapView = MKMapView(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        let ring = SpotlightState(shape: .rings(Self.tapArea.ringGroups.map(\.outer)), memberIDs: [])
+        let line = SpotlightState(shape: .line([Self.tapRiver.lines[0]]), memberIDs: [])
+        let coordinator = FishingMapRepresentable.Coordinator(Self.representable(spotlight: ring))
+        coordinator.syncSpotlight(mapView)
+        coordinator.parent = Self.representable(spotlight: line)
+        coordinator.syncSpotlight(mapView)
+
+        let drawn = Self.spotlightOverlays(in: mapView)
+        #expect(drawn.count == 3)
+        #expect(!drawn.contains { $0 is SpotlightOutlinePolygon })
+    }
+
+    @Test func theSpotlightIsAddedAboveTheHeatCellsAtTheirLevel() {
+        let mapView = MKMapView(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        let zone = HeatZone(id: 1, center: LonLat(longitude: -122.45, latitude: 47.55), cellDegrees: 0.05, intensity: 0.5)
+        let state = SpotlightState(shape: .rings(Self.tapArea.ringGroups.map(\.outer)), memberIDs: [])
+        let coordinator = FishingMapRepresentable.Coordinator(
+            Self.representable(heatZones: [zone], spotlight: state))
+        coordinator.syncOverlays(mapView)
+        coordinator.syncSpotlight(mapView)
+
+        let overlays = mapView.overlays(in: .aboveLabels)
+        let heat = overlays.firstIndex { ($0 as? RatedPolygon)?.isHeat == true }
+        let dim = overlays.firstIndex { $0 is SpotlightDimPolygon }
+        #expect(heat != nil && dim != nil)
+        if let heat, let dim { #expect(dim > heat) }
+    }
+
+    @Test func theMapReportsItsScaleInMetresPerPoint() throws {
+        let mapView = MKMapView(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        mapView.setRegion(MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: 47.5, longitude: -122.3),
+            span: MKCoordinateSpan(latitudeDelta: 0.2, longitudeDelta: 0.2)), animated: false)
+        let near = try #require(FishingMapRepresentable.Coordinator.metersPerPoint(of: mapView))
+        mapView.setRegion(MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: 47.5, longitude: -122.3),
+            span: MKCoordinateSpan(latitudeDelta: 2, longitudeDelta: 2)), animated: false)
+        let far = try #require(FishingMapRepresentable.Coordinator.metersPerPoint(of: mapView))
+        #expect(near > 0)
+        #expect(far > near * 5)
+        #expect(FishingMapRepresentable.Coordinator.metersPerPoint(of: MKMapView(frame: .zero)) == nil)
+    }
+
     // MARK: The recentre button goes to where the user is now
 
     /// `requestLocation()` answers once, so the launch fix goes stale as soon as

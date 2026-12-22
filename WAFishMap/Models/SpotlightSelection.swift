@@ -60,9 +60,11 @@ enum SpotlightModel {
             let members = sites.filter { $0.lakeID == lake.id }
             let farthest = members.map { metres(lake.coordinate, $0.coordinate) }.max() ?? 0
             // WDFW gives a lake as a point, so a ramp on a long lake can sit
-            // past the area-equivalent radius; grow the circle to hold it.
-            // With neither acreage nor members there is nothing to size by.
-            let radius = max(lake.radiusMeters ?? 0, farthest)
+            // past the area-equivalent radius; grow the circle to hold it, with
+            // room so the farthest marker is inside the clear area and not
+            // centred on its edge. With neither acreage nor members there is
+            // nothing to size by.
+            let radius = max(lake.radiusMeters ?? 0, farthest * lakeMemberClearance)
             return SpotlightState(
                 shape: .circle(center: lake.coordinate, radiusMeters: radius > 0 ? radius : pinRadiusMeters),
                 memberIDs: Set(members.map(\.id)))
@@ -72,6 +74,21 @@ enum SpotlightModel {
             return SpotlightState(shape: .circle(center: site.coordinate, radiusMeters: pinRadiusMeters),
                                   memberIDs: [site.id])
         }
+    }
+
+    /// How much larger than its farthest member a lake's circle grows.
+    static let lakeMemberClearance = 1.25
+
+    /// A pin's clear circle is a size on screen, not on the ground: a metre
+    /// radius is a speck statewide and swallows the basin up close.
+    static let pinClearRadiusPoints = 40.0
+
+    /// Used until the map has reported its scale; the circle is redrawn once it has.
+    static let fallbackPinRadiusMeters = 120.0
+
+    static func pinRadiusMeters(metersPerPoint: Double?) -> Double {
+        guard let metersPerPoint, metersPerPoint > 0 else { return fallbackPinRadiusMeters }
+        return metersPerPoint * pinClearRadiusPoints
     }
 
     /// `segments` points on a circle, for drawing a circle as a polygon. Flat

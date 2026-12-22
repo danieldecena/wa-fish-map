@@ -300,13 +300,13 @@ final class FishingMapModel {
             + piers.map { SpotlightSite(id: $0.id, coordinate: $0.coordinate, lakeID: nil) }
     }
 
-    /// A pin's clear circle is a fixed size until the overlays size it from the
-    /// zoom; the radius does not decide who is lit.
-    private static let pinRadiusMeters = 120.0
-
-    func spotlight(for selection: SpotlightSelection) -> SpotlightState? {
+    /// `metersPerPoint` is the map's scale at the current zoom. It sizes a pin's
+    /// clear circle only; it does not decide who is lit. The circle that is drawn
+    /// and the circle a tap is tested against are this one radius.
+    func spotlight(for selection: SpotlightSelection, metersPerPoint: Double? = nil) -> SpotlightState? {
         SpotlightModel.resolve(selection, areas: marineAreas, rivers: rivers, lakes: lakes,
-                               sites: spotlightSites, pinRadiusMeters: Self.pinRadiusMeters)
+                               sites: spotlightSites,
+                               pinRadiusMeters: SpotlightModel.pinRadiusMeters(metersPerPoint: metersPerPoint))
     }
 
     /// The old `-uiTestingDetail` preselects, expressed as selections.

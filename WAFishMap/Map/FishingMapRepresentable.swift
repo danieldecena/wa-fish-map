@@ -74,6 +74,9 @@ struct FishingMapRepresentable: UIViewRepresentable {
     /// What the open selection lights, or nil when nothing is selected. It decides
     /// whether a tap on empty map selects or dismisses.
     var spotlight: SpotlightState? = nil
+    /// The map's scale after each camera move, in metres per point. A pin's clear
+    /// circle is sized in points, so the view re-resolves it from this.
+    var onMetersPerPoint: (Double) -> Void = { _ in }
     var onSelect: (SpotlightSelection) -> Void = { _ in }
     var onDismissSelection: () -> Void = {}
 
@@ -105,6 +108,14 @@ struct FishingMapRepresentable: UIViewRepresentable {
         mapView.cameraBoundary = MKMapView.CameraBoundary(coordinateRegion: Self.washington)
         mapView.setCameraZoomRange(
             MKMapView.CameraZoomRange(maxCenterCoordinateDistance: Self.maxCameraDistance), animated: false)
+        // A renderer keeps the colour it was built with, so a light/dark or
+        // Increase Contrast switch while a selection is open (observed on the
+        // simulator, 2026-12-14) left the old dim strength on screen.
+        mapView.registerForTraitChanges(
+            [UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]
+        ) { [weak coordinator = context.coordinator] (view: MKMapView, _) in
+            coordinator?.rebuildSpotlight(view)
+        }
         mapView.register(SiteMarkerView.self,
                          forAnnotationViewWithReuseIdentifier: MKMapViewDefaultAnnotationViewReuseIdentifier)
         mapView.register(SiteClusterView.self,
@@ -150,6 +161,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
         context.coordinator.syncConfiguration(mapView)
         context.coordinator.syncOverlays(mapView)
         context.coordinator.syncRivers(mapView)
+        context.coordinator.syncSpotlight(mapView)
         context.coordinator.syncAnnotations(mapView)
         context.coordinator.syncSelection(mapView)
         context.coordinator.applyFocusRegionIfNeeded(mapView)
@@ -169,6 +181,11 @@ struct FishingMapRepresentable: UIViewRepresentable {
         private var heatOverlays: [MKOverlay] = []
         private var riverSignature: String?
         private var riverOverlays: [MKOverlay] = []
+        /// The state the overlays were built from. Keyed on the state, not on
+        /// every update, so a rating change that leaves the selection alone does
+        /// not rebuild the dim.
+        private var appliedSpotlight: SpotlightState?
+        private var spotlightOverlays: [MKOverlay] = []
         private var annotationSignature: String?
         private var labelSignature: String?
         private var emphasisIsMuted: Bool?
@@ -342,6 +359,21 @@ struct FishingMapRepresentable: UIViewRepresentable {
             }
         }
 
+        /// Added after the heat overlays at their level, so the dim covers them if
+        /// the Heat switch returns. Rivers and area fills sit a level below.
+        func syncSpotlight(_ mapView: MKMapView) {
+            guard parent.spotlight != appliedSpotlight else { return }
+            appliedSpotlight = parent.spotlight
+            mapView.removeOverlays(spotlightOverlays)
+            spotlightOverlays = parent.spotlight.map(SpotlightOverlays.overlays(for:)) ?? []
+            mapView.addOverlays(spotlightOverlays, level: .aboveLabels)
+        }
+
+        func rebuildSpotlight(_ mapView: MKMapView) {
+            appliedSpotlight = nil
+            syncSpotlight(mapView)
+        }
+
         static let unratedRiverColor = Color.gray.opacity(0.75)
 
         func syncRivers(_ mapView: MKMapView) {
@@ -404,6 +436,12 @@ struct FishingMapRepresentable: UIViewRepresentable {
                 line.lineCap = .round
                 line.lineJoin = .round
                 return line
+            }
+            let traits = mapView.traitCollection
+            if let spotlight = SpotlightOverlays.renderer(
+                for: overlay, dark: traits.userInterfaceStyle == .dark,
+                increasedContrast: traits.accessibilityContrast == .high) {
+                return spotlight
             }
             let r = MKPolygonRenderer(overlay: overlay)
             if overlay is ProtectedAreaPolygon {
@@ -626,10 +664,21 @@ struct FishingMapRepresentable: UIViewRepresentable {
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
             let center = mapView.centerCoordinate
             let distance = mapView.camera.centerCoordinateDistance
+            let metersPerPoint = Self.metersPerPoint(of: mapView)
             DispatchQueue.main.async {
+                if let metersPerPoint { self.parent.onMetersPerPoint(metersPerPoint) }
                 self.parent.cameraDistance = distance
                 self.parent.cameraCenter = LonLat(longitude: center.longitude, latitude: center.latitude)
             }
+        }
+
+        /// Ground metres per screen point across the middle of the view, or nil
+        /// before the view has a size.
+        static func metersPerPoint(of mapView: MKMapView) -> Double? {
+            guard mapView.bounds.width > 0 else { return nil }
+            let rect = mapView.visibleMapRect
+            let metersPerMapPoint = MKMetersPerMapPointAtLatitude(mapView.centerCoordinate.latitude)
+            return rect.size.width * metersPerMapPoint / Double(mapView.bounds.width)
         }
 
         /// Pan and pinch are continuous and report `.began`/`.changed`; the tap
