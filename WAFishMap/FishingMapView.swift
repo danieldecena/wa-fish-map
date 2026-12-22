@@ -417,7 +417,7 @@ struct FishingMapView: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
                 planPicker
-                speciesMenu
+                speciesMenu()
                 riversToggle
                 if MapLayers.heatEnabled { heatToggle }
                 Spacer(minLength: 4)
@@ -439,7 +439,7 @@ struct FishingMapView: View {
                     infoButton
                 }
                 HStack(spacing: 10) {
-                    speciesMenu
+                    speciesMenu()
                     riversToggle
                     if MapLayers.heatEnabled { heatToggle }
                     Spacer(minLength: 4)
@@ -456,7 +456,7 @@ struct FishingMapView: View {
                     Spacer(minLength: 4)
                     timeOfDayHint
                 }
-                speciesMenu
+                speciesMenu()
                 riversToggle
                 if MapLayers.heatEnabled { heatToggle }
             }
@@ -474,12 +474,12 @@ struct FishingMapView: View {
         HStack(spacing: 8) {
             planChip(shortDate: shortDate)
             nowButton
-            // A chosen species stays named: an icon alone would hide what the
-            // map is filtered to.
+            // A chosen species stays named, cut short if need be: an icon alone
+            // would hide what the map is filtered to.
             if selectedSpecies == nil {
-                speciesMenu.labelStyle(.iconOnly)
+                speciesMenu().labelStyle(.iconOnly)
             } else {
-                speciesMenu
+                speciesMenu(maxWidth: 120)
             }
             riversToggle.labelStyle(.iconOnly)
             if MapLayers.heatEnabled { heatToggle.labelStyle(.iconOnly) }
@@ -561,7 +561,7 @@ struct FishingMapView: View {
             .fixedSize()
     }
 
-    private var speciesMenu: some View {
+    private func speciesMenu(maxWidth: CGFloat? = nil) -> some View {
         Menu {
             Button("All species") { selectedSpecies = nil }
             Divider()
@@ -573,7 +573,8 @@ struct FishingMapView: View {
                 .font(DS.TypeScale.control)
                 .lineLimit(1)
         }
-        .fixedSize()
+        .fixedSize(horizontal: maxWidth == nil, vertical: true)
+        .frame(maxWidth: maxWidth)
         // Same pill as the date and Now: a bare-text menu between two pills
         // read as a different kind of thing, and in dark it was the faintest
         // text on the bar.
