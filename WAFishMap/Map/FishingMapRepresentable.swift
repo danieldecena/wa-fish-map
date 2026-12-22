@@ -82,6 +82,8 @@ struct FishingMapRepresentable: UIViewRepresentable {
     var bottomInset: CGFloat = 0
     /// A tap on the lit shape itself: it leaves a tapped site for its area.
     var onTapLit: () -> Void = {}
+    /// Where the pins are while one is picked inside a lit area, or nil.
+    var onViewport: (SpotlightViewport?) -> Void = { _ in }
     var onSelect: (SpotlightSelection) -> Void = { _ in }
     var onDismissSelection: () -> Void = {}
 
@@ -174,6 +176,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
         context.coordinator.syncSelection(mapView)
         context.coordinator.applyFocusRegionIfNeeded(mapView)
         context.coordinator.applyRecenterIfNeeded(mapView)
+        context.coordinator.reportViewport(mapView)
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -196,6 +199,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
         private var spotlightOverlays: [MKOverlay] = []
         private var fittedSelection: SpotlightSelection?
         private var cameraBeforeSelection: MKMapRect?
+        private var reportedViewport: SpotlightViewport?
         private var annotationSignature: String?
         private var labelSignature: String?
         private var emphasisIsMuted: Bool?
@@ -429,10 +433,58 @@ struct FishingMapRepresentable: UIViewRepresentable {
 
         func mapView(_ mapView: MKMapView, didAdd views: [MKAnnotationView]) {
             views.forEach { applySpotlight(to: $0, in: mapView) }
+            reportViewport(mapView)
         }
 
         /// Brings a new selection into the part of the map its card leaves clear,
         /// and puts the view back where it was when the selection closes.
+        /// Reported only for a pin picked inside an area, river or lake: that is
+        /// the one case with a label to place.
+        func reportViewport(_ mapView: MKMapView) {
+            let viewport = Self.viewport(of: mapView, picked: parent.selectedID, spotlight: parent.spotlight)
+            guard viewport != reportedViewport else { return }
+            reportedViewport = viewport
+            DispatchQueue.main.async { self.parent.onViewport(viewport) }
+        }
+
+        /// A selected marker draws as a balloon standing on its coordinate,
+        /// larger than the view's own bounds.
+        static let pickedMarker = CGRect(x: -28, y: -62, width: 56, height: 66)
+
+        static func viewport(of mapView: MKMapView, picked: String?, spotlight: SpotlightState?) -> SpotlightViewport? {
+            guard let spotlight, let picked else { return nil }
+            if case .pin? = spotlight.selection { return nil }
+            guard spotlight.isLit(siteID: picked),
+                  let site = mapView.annotations.lazy.compactMap({ $0 as? SiteAnnotation }).first(where: { $0.id == picked })
+            else { return nil }
+            let point = mapView.convert(site.coordinate, toPointTo: mapView)
+            guard mapView.bounds.contains(point) else { return nil }
+            let obstacles = mapView.annotations(in: mapView.visibleMapRect).compactMap { item -> PinObstacle? in
+                guard let annotation = item as? MKAnnotation else { return nil }
+                let lit: Bool
+                switch annotation {
+                case let other as SiteAnnotation where other.id != picked:
+                    lit = spotlight.isLit(siteID: other.id)
+                case let cluster as MKClusterAnnotation:
+                    let members = cluster.memberAnnotations.compactMap { ($0 as? SiteAnnotation)?.id }
+                    lit = spotlight.isLit(clusterMemberIDs: members)
+                default:
+                    return nil
+                }
+                guard let view = mapView.view(for: annotation) else { return nil }
+                return PinObstacle(rect: view.convert(view.bounds, to: mapView), isLit: lit)
+            }
+            // A set has no order, and an unstable one would report a change every time.
+            return SpotlightViewport(pin: pickedMarker.offsetBy(dx: point.x, dy: point.y),
+                                     obstacles: obstacles.sorted {
+                ($0.rect.minX, $0.rect.minY) < ($1.rect.minX, $1.rect.minY)
+            })
+        }
+
+        func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+            reportViewport(mapView)
+        }
+
         func syncCamera(_ mapView: MKMapView) {
             let selection = parent.spotlight?.selection
             guard selection != fittedSelection else { return }
@@ -767,6 +819,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
             // Nearness to the centre has moved, and clusters may have reformed.
             if parent.spotlight != nil { restyleAnnotations(mapView) }
+            reportViewport(mapView)
             let center = mapView.centerCoordinate
             let distance = mapView.camera.centerCoordinateDistance
             let metersPerPoint = Self.metersPerPoint(of: mapView)

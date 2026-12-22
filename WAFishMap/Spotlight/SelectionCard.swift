@@ -23,10 +23,13 @@ struct SelectionCard: View {
     @State private var forward = true
 
     private var month: Int { PlanClock.month(for: planDate) }
+    /// At accessibility sizes the card takes the width, and the name scrolls
+    /// with the page so the buttons cannot squeeze it to nothing.
+    private var isLargeText: Bool { textSize.isAccessibilitySize }
 
     private var pages: [CardPage] {
         CardPage.pages(species: data.species.map(\.species),
-                       rowsPerPage: textSize.isAccessibilitySize ? 2 : 4,
+                       rowsPerPage: isLargeText ? 2 : 3,
                        extras: data.extras)
     }
 
@@ -40,7 +43,9 @@ struct SelectionCard: View {
             // the largest text sizes: nothing is ever clipped.
             ViewThatFits(in: .vertical) {
                 page(pages[current])
+                // The flash is the cue that there is more below.
                 ScrollView { page(pages[current]) }
+                    .scrollIndicatorsFlash(onAppear: true)
             }
             .id(current)
             .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
@@ -49,7 +54,8 @@ struct SelectionCard: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .frame(width: Self.width)
+        .frame(width: isLargeText ? nil : Self.width)
+        .frame(maxWidth: isLargeText ? .infinity : nil)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 24).onEnded { drag in
             guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
@@ -77,13 +83,12 @@ struct SelectionCard: View {
             if let backTitle {
                 iconButton("chevron.backward", label: "Back to \(backTitle)", id: "cardBackButton", action: onBack)
             }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(data.title).font(.headline).lineLimit(2)
-                if !compact {
-                    Text(data.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                }
+            if isLargeText {
+                Spacer(minLength: 0)
+            } else {
+                name(compact: compact)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             iconButton("exclamationmark.shield", label: "WDFW rules and guidance", id: "wdfwShieldButton") {
                 go(to: last, from: min(index, last))
             }
@@ -92,10 +97,36 @@ struct SelectionCard: View {
         }
     }
 
+    /// Never cut short: a place is told apart by the end of its name.
+    private func name(compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            // For a spot tapped inside an area the header is the way back; the
+            // label beside the pin already carries the spot's name.
+            Text(backTitle ?? data.title).font(.headline).fixedSize(horizontal: false, vertical: true)
+            if !compact {
+                Text(backTitle == nil ? data.subtitle : data.title).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// A badge beside its name, or above it where the two cannot share a line.
+    private func badged<Name: View>(_ rating: FishingRating?, @ViewBuilder name: () -> Name) -> some View {
+        let layout = isLargeText
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+        return layout {
+            RatingBadge(rating: rating)
+            name().fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private func iconButton(_ symbol: String, label: String, id: String,
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).frame(width: 40, height: 44).contentShape(Rectangle())
+            Image(systemName: symbol)
+                // An icon past this size runs into its neighbour.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .frame(width: 40, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(label)
@@ -136,6 +167,7 @@ struct SelectionCard: View {
 
     private func page(_ page: CardPage) -> some View {
         VStack(alignment: .leading, spacing: 6) {
+            if isLargeText { name(compact: page == .rules) }
             content(page)
         }
         .font(.subheadline)
@@ -205,8 +237,7 @@ struct SelectionCard: View {
                 .accessibilityIdentifier("whatsBitingHeading")
             ForEach(names, id: \.self) { name in
                 if let season = data.species.first(where: { $0.species == name }) {
-                    HStack {
-                        RatingBadge(rating: season.rating(inMonth: month))
+                    badged(season.rating(inMonth: month)) {
                         Text(season.species).accessibilityIdentifier("speciesName")
                     }
                     if season.riskMonths.contains(month) { verifyLabel }
@@ -230,8 +261,7 @@ struct SelectionCard: View {
 
     /// The note line is left off the card (spec decision 7).
     @ViewBuilder private func speciesPage(_ season: SpeciesSeason) -> some View {
-        HStack {
-            RatingBadge(rating: season.rating(inMonth: month))
+        badged(season.rating(inMonth: month)) {
             Text(season.species).font(.subheadline.weight(.semibold))
         }
         if let size = SpeciesSize.typical(for: season.species) {

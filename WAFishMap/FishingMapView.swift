@@ -24,7 +24,12 @@ struct FishingMapView: View {
     @State private var metersPerPoint: Double?
     /// The docked card's measured height, which the map keeps clear.
     @State private var cardHeight: CGFloat = 0
+    /// The card's frame on screen, which the pin's label must stay off.
+    @State private var cardFrame: CGRect = .zero
+    @State private var viewport: SpotlightViewport?
+    @State private var tooltipHeight: CGFloat = 60
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var showDisclaimer = false
     @State private var heatZones: [HeatZone] = []
     /// Camera altitude in meters; starts far out so area labels stay hidden until the
@@ -123,9 +128,12 @@ struct FishingMapView: View {
             onMetersPerPoint: { metersPerPoint = $0 },
             bottomInset: selection == nil ? 0 : cardHeight + 16,
             onTapLit: { focusedPinID = nil },
+            onViewport: { viewport = $0 },
             onSelect: { apply(selectionState.afterSelect($0)) },
             onDismissSelection: { apply(selectionState.afterDismiss()) }
         )
+        // Before ignoring the safe area, so it shares the map's coordinates.
+        .overlay { tooltipOverlay }
         .ignoresSafeArea()
         // Custom rather than `showsUserTrackingButton` (iOS 17+): that control
         // cycles follow/heading tracking modes, and this one is a single tap to a
@@ -363,15 +371,49 @@ struct FishingMapView: View {
                         onBack: { focusedPinID = nil },
                         onClose: { apply(selectionState.afterDismiss()) })
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cardFrame = $0 }
                     // A quarter to a third of the screen on most pages; the
-                    // rules text needs a little more.
-                    .frame(maxHeight: geometry.size.height * 0.42, alignment: .bottom)
+                    // rules text needs a little more. The floor keeps the
+                    // Apple Weather mark and link in view on a small phone,
+                    // and large text needs most of the screen to be readable.
+                    .frame(maxHeight: textSize.isAccessibilitySize
+                           ? geometry.size.height * 0.75
+                           : max(geometry.size.height * 0.42, 330), alignment: .bottom)
+                    .padding(.horizontal, 8)
                     .id(subject)
                     .transition(.opacity)
                     .padding(.bottom, 8)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        }
+    }
+
+    @ViewBuilder private var tooltipOverlay: some View {
+        GeometryReader { geometry in
+            // At accessibility sizes the label is as big as the card, which
+            // already names the spot.
+            if !textSize.isAccessibilitySize,
+               case .site? = CardSubject.of(selection: selection, focusedPinID: focusedPinID),
+               let id = focusedPinID, let viewport,
+               let pin = siteAnnotations.first(where: { $0.id == id }) {
+                let origin = geometry.frame(in: .global).origin
+                let placement = TooltipPlacer.place(
+                    pin: viewport.pin, obstacles: viewport.obstacles,
+                    dockedCard: cardFrame.offsetBy(dx: -origin.x, dy: -origin.y),
+                    screen: CGRect(x: geometry.safeAreaInsets.leading, y: geometry.safeAreaInsets.top,
+                                   width: geometry.size.width - geometry.safeAreaInsets.leading
+                                       - geometry.safeAreaInsets.trailing,
+                                   height: geometry.size.height - geometry.safeAreaInsets.top
+                                       - geometry.safeAreaInsets.bottom),
+                    tooltipSize: CGSize(width: PinTooltip.width, height: tooltipHeight),
+                    gap: PinTooltip.gap)
+                PinTooltip(name: pin.title ?? "", kind: pin.kind.spokenName, rating: pin.rating,
+                           isClosed: pin.isClosed, side: placement.side, pointerX: placement.pointerX)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tooltipHeight = $0 }
+                    .offset(x: placement.frame.minX, y: placement.frame.minY)
+                    .allowsHitTesting(false)
+            }
         }
     }
 

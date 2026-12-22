@@ -29,6 +29,8 @@ struct RatingBadge: View {
     var body: some View {
         Text(label)
             .font(.caption.bold())
+            // A rating word never breaks in two.
+            .fixedSize()
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(color.opacity(0.2), in: Capsule())
