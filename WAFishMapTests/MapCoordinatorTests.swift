@@ -845,4 +845,34 @@ struct MapCoordinatorTests {
         coordinator.syncCamera(mapView)
         #expect(MKMapRectEqualToRect(mapView.visibleMapRect, panned))
     }
+
+    @Test func tappingADimmedClusterClosesTheSelectionAndStaysZoomedThere() {
+        var dismissed = 0
+        let mapView = Self.tappableMap()
+        let coordinator = FishingMapRepresentable.Coordinator(Self.representable(
+            spotlight: Self.circle(lon: -120.0, lat: 47.0, selection: .lake("far")),
+            onDismissSelection: { dismissed += 1 }))
+        let start = mapView.visibleMapRect
+        coordinator.syncCamera(mapView)
+        let cluster = MKClusterAnnotation(
+            memberAnnotations: [Self.pin("A"), Self.pin("B", lon: -122.44)])
+        coordinator.mapView(mapView, didSelect: SiteClusterView(annotation: cluster, reuseIdentifier: nil))
+        #expect(dismissed == 1)
+
+        // The dismissal must not pull the camera back from the cluster.
+        coordinator.parent = Self.representable()
+        coordinator.syncCamera(mapView)
+        #expect(abs(mapView.visibleMapRect.midX - start.midX) < start.width)
+    }
+
+    @Test func tappingALitClusterKeepsTheSelection() {
+        var dismissed = 0
+        let member = Self.pin("A"), other = Self.pin("B", lon: -122.44)
+        let coordinator = FishingMapRepresentable.Coordinator(Self.representable(
+            spotlight: Self.lit([member]), onDismissSelection: { dismissed += 1 }))
+        let cluster = MKClusterAnnotation(memberAnnotations: [member, other])
+        coordinator.mapView(Self.tappableMap(),
+                            didSelect: SiteClusterView(annotation: cluster, reuseIdentifier: nil))
+        #expect(dismissed == 0)
+    }
 }

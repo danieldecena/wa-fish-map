@@ -662,6 +662,13 @@ struct FishingMapRepresentable: UIViewRepresentable {
         func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
             if let cluster = view.annotation as? MKClusterAnnotation {
                 mapView.deselectAnnotation(cluster, animated: false)
+                let members = cluster.memberAnnotations.compactMap { ($0 as? SiteAnnotation)?.id }
+                if let state = parent.spotlight, !state.isLit(clusterMemberIDs: members) {
+                    // Zooming away would leave a dim map with nothing lit on it,
+                    // so close, and do not go back to the earlier view.
+                    cameraBeforeSelection = nil
+                    parent.onDismissSelection()
+                }
                 mapView.setRegion(boundingRegion(of: cluster, padding: 1.4), animated: true)
                 parent.userMovedCamera = true
                 return
