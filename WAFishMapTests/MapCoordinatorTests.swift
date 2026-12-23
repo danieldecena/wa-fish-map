@@ -894,6 +894,24 @@ struct MapCoordinatorTests {
         #expect(bottom.y - top.y > 185 && bottom.y - top.y <= 234)
     }
 
+    /// The camera clears a pin's circle, not its balloon, which stands about 62
+    /// points above the coordinate. The circle's 40 points plus the 24 of
+    /// padding are enough that it need not. 40 starts with the balloon off the
+    /// top and has to pan; 70 already clears and stays.
+    @Test(arguments: [40.0, 70.0])
+    func aSelectedPinNearTheTopKeepsItsBalloonOnScreen(startingY: Double) {
+        let mapView = Self.tappableMap()
+        let pin = mapView.convert(CGPoint(x: 160, y: startingY), toCoordinateFrom: mapView)
+        let edge = mapView.convert(CGPoint(x: 160 + SpotlightModel.pinClearRadiusPoints, y: startingY),
+                                   toCoordinateFrom: mapView)
+        let state = SpotlightState(
+            shape: .circle(center: LonLat(longitude: pin.longitude, latitude: pin.latitude),
+                           radiusMeters: MKMapPoint(pin).distance(to: MKMapPoint(edge))),
+            memberIDs: ["A"], selection: .pin("A"))
+        FishingMapRepresentable.Coordinator(Self.representable(spotlight: state)).syncCamera(mapView)
+        #expect(mapView.convert(pin, toPointTo: mapView).y - 62 >= 0)
+    }
+
     /// `layoutMargins` reads with the safe area added, so writing one side back
     /// bakes it into the others, again on every change of the card. Only a map
     /// that reaches the screen's edges has a safe area to bake.
