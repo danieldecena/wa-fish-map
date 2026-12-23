@@ -10,15 +10,15 @@ struct MapDetailLevelTests {
         #expect(MapDetailLevel.showsPins(atCameraDistance: 399_999))
     }
 
-    @Test func pinsAreHiddenOnceBadgesWouldOverlap() {
-        #expect(!MapDetailLevel.showsPins(atCameraDistance: 400_000))
-        #expect(!MapDetailLevel.showsPins(atCameraDistance: 3_000_000))
+    @Test func pinsHandOverToHeatOnceBadgesWouldOverlap() {
+        #expect(!MapDetailLevel.showsPins(atCameraDistance: 400_000, heatEnabled: true))
+        #expect(!MapDetailLevel.showsPins(atCameraDistance: 3_000_000, heatEnabled: true))
     }
 
     /// The camera starts at `greatestFiniteMagnitude` before the first camera
     /// event, so the very first frame must not be treated as a close-up.
-    @Test func theInitialUnknownDistanceHidesPins() {
-        #expect(!MapDetailLevel.showsPins(atCameraDistance: .greatestFiniteMagnitude))
+    @Test func theInitialUnknownDistanceHidesPinsWhenHeatCoversIt() {
+        #expect(!MapDetailLevel.showsPins(atCameraDistance: .greatestFiniteMagnitude, heatEnabled: true))
     }
 
     @Test func heatIsForcedOnWhereverPinsAreHidden() {
@@ -44,6 +44,24 @@ struct MapDetailLevelTests {
             for userEnabled in [false, true] {
                 #expect(!MapDetailLevel.showsHeat(userEnabled: userEnabled, atCameraDistance: distance))
                 #expect(!MapDetailLevel.showsHeat(userEnabled: userEnabled, atCameraDistance: distance, enabled: false))
+            }
+        }
+    }
+
+    /// With heat hidden nothing replaces the pins, so they stay at every
+    /// distance: the statewide opening view was drawing none.
+    @Test func pinsShowAtEveryDistanceWhileHeatIsHidden() {
+        for distance in [5_000, 399_999, 400_000, 3_000_000, .greatestFiniteMagnitude] as [Double] {
+            #expect(MapDetailLevel.showsPins(atCameraDistance: distance))
+        }
+    }
+
+    /// Pins or heat, always one of them, in the shipped state.
+    @Test func theMapIsNeverBlank() {
+        for distance in [5_000, 399_999, 400_000, 3_000_000, .greatestFiniteMagnitude] as [Double] {
+            for userEnabled in [false, true] {
+                #expect(MapDetailLevel.showsPins(atCameraDistance: distance)
+                    || MapDetailLevel.showsHeat(userEnabled: userEnabled, atCameraDistance: distance))
             }
         }
     }
