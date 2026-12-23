@@ -875,4 +875,48 @@ struct MapCoordinatorTests {
                             didSelect: SiteClusterView(annotation: cluster, reuseIdentifier: nil))
         #expect(dismissed == 0)
     }
+
+    /// The map also keeps the card's height as a layout margin (for the Legal
+    /// link), so the fit must not allow for the card a second time.
+    @Test func aFittedSelectionFillsTheMapAboveTheCard() {
+        let mapView = Self.tappableMap()
+        mapView.layoutMargins.bottom = 200
+        var representable = Self.representable(
+            spotlight: Self.circle(lon: -120.0, lat: 47.0, selection: .lake("far")))
+        representable.bottomInset = 200
+        FishingMapRepresentable.Coordinator(representable).syncCamera(mapView)
+        let top = mapView.convert(CLLocationCoordinate2D(latitude: 47.0 + 1000 / LonLat.metresPerDegree,
+                                                         longitude: -120.0), toPointTo: mapView)
+        let bottom = mapView.convert(CLLocationCoordinate2D(latitude: 47.0 - 1000 / LonLat.metresPerDegree,
+                                                            longitude: -120.0), toPointTo: mapView)
+        // 480 tall, less the card and 24 above and below: 232 clear.
+        #expect(bottom.y <= 280)
+        #expect(bottom.y - top.y > 185 && bottom.y - top.y <= 234)
+    }
+
+    /// `layoutMargins` reads with the safe area added, so writing one side back
+    /// bakes it into the others, again on every change of the card. Only a map
+    /// that reaches the screen's edges has a safe area to bake.
+    @Test func changingTheCardsHeightNeverGrowsTheOtherMargins() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = UIViewController()
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        let mapView = MKMapView(frame: window.bounds)
+        window.rootViewController?.view.addSubview(mapView)
+        window.layoutIfNeeded()
+        #expect(mapView.safeAreaInsets.top > 0, "No safe area, so this would prove nothing.")
+
+        let coordinator = Self.coordinator(nil)
+        coordinator.parent.bottomInset = 100
+        coordinator.syncMargins(mapView)
+        mapView.layoutIfNeeded()
+        let top = mapView.layoutMargins.top
+        for inset in [200.0, 100, 300, 100] {
+            coordinator.parent.bottomInset = inset
+            coordinator.syncMargins(mapView)
+            mapView.layoutIfNeeded()
+        }
+        #expect(mapView.layoutMargins.top == top)
+    }
 }

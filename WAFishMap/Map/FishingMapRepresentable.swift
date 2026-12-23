@@ -168,8 +168,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
         context.coordinator.syncConfiguration(mapView)
         context.coordinator.syncOverlays(mapView)
         context.coordinator.syncRivers(mapView)
-        let margin = max(bottomInset, 8)
-        if mapView.layoutMargins.bottom != margin { mapView.layoutMargins.bottom = margin }
+        context.coordinator.syncMargins(mapView)
         context.coordinator.syncSpotlight(mapView)
         context.coordinator.syncCamera(mapView)
         context.coordinator.syncAnnotations(mapView)
@@ -199,6 +198,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
         private var spotlightOverlays: [MKOverlay] = []
         private var fittedSelection: SpotlightSelection?
         private var cameraBeforeSelection: MKMapRect?
+        private var appliedBottomMargin: CGFloat?
         private var reportedViewport: SpotlightViewport?
         private var annotationSignature: String?
         private var labelSignature: String?
@@ -485,6 +485,16 @@ struct FishingMapRepresentable: UIViewRepresentable {
             reportViewport(mapView)
         }
 
+        /// Keeps Apple's Legal link above the card. All four sides are written:
+        /// `layoutMargins` reads with the safe area added, so writing back one
+        /// side of what was read grows the others every time.
+        func syncMargins(_ mapView: MKMapView) {
+            let margin = max(parent.bottomInset, 8)
+            guard appliedBottomMargin != margin else { return }
+            appliedBottomMargin = margin
+            mapView.layoutMargins = UIEdgeInsets(top: 8, left: 8, bottom: margin, right: 8)
+        }
+
         func syncCamera(_ mapView: MKMapView) {
             let selection = parent.spotlight?.selection
             guard selection != fittedSelection else { return }
@@ -506,14 +516,21 @@ struct FishingMapRepresentable: UIViewRepresentable {
                 top: mapView.safeAreaInsets.top + 24, left: 24,
                 bottom: mapView.safeAreaInsets.bottom + 24 + card, right: 24)
             let isPin = if case .pin = selection { true } else { false }
+            // MapKit measures everything inside the layout margins, which
+            // already hold the card's height: `visibleMapRect` is that area,
+            // and a fit's padding is added within it.
+            let margins = mapView.layoutMargins
+            let padding = UIEdgeInsets(
+                top: max(insets.top - margins.top, 0), left: max(insets.left - margins.left, 0),
+                bottom: max(insets.bottom - margins.bottom, 0), right: max(insets.right - margins.right, 0))
             guard case .fit(let rect) = SpotlightCamera.decide(
                 shape: SpotlightCamera.boundingRect(of: shape), visible: mapView.visibleMapRect,
-                mapSizePoints: mapView.bounds.size, insets: insets, isPin: isPin) else { return }
+                mapSizePoints: mapView.bounds.inset(by: margins).size, insets: padding, isPin: isPin) else { return }
             // Kept from the first move only, or a switch would restore to the wrong place.
             if cameraBeforeSelection == nil { cameraBeforeSelection = mapView.visibleMapRect }
             // Neither the first statewide fit nor a late location fix may undo this.
             hasDoneInitialFit = true
-            mapView.setVisibleMapRect(rect, edgePadding: insets, animated: animated)
+            mapView.setVisibleMapRect(rect, edgePadding: padding, animated: animated)
             DispatchQueue.main.async { self.parent.userMovedCamera = true }
         }
 
