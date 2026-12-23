@@ -30,6 +30,23 @@ final class MapChromeUITests: XCTestCase {
         }
     }
 
+    func testAnOpenCardTakesTheMapsControlsOffTheScreen() {
+        let app = launch()
+        let close = element(app, "closeCardButton")
+        guard close.waitForExistence(timeout: 120) else {
+            XCTFail("The card never came up. On screen: \(Self.labels(app))")
+            return
+        }
+        let controls = ["recenterButton", "guidanceInfoButton"].map { ($0, element(app, $0)) }
+        for (id, control) in controls {
+            XCTAssertFalse(control.exists, "\(id) is on screen with a card open.")
+        }
+        close.tap()
+        for (id, control) in controls {
+            XCTAssertTrue(control.waitForExistence(timeout: 10), "\(id) did not come back.")
+        }
+    }
+
     func testRecenterButtonIsAtLeastFortyFourPoints() {
         let app = launch()
         dismissSheet(app)

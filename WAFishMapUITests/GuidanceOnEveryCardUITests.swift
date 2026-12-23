@@ -4,7 +4,7 @@ import XCTest
 /// link (CLAUDE.md). Every card has a Rules and sources page reached by the
 /// shield button; this opens each kind of card and reads what is on screen.
 @MainActor
-final class GuidanceOnEverySheetUITests: XCTestCase {
+final class GuidanceOnEveryCardUITests: XCTestCase {
     private static let linkLabel = "Verify seasons & limits at WDFW"
 
     private func launch(detail: String) -> XCUIApplication {
