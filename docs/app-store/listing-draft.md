@@ -68,8 +68,8 @@ WA Fish Map is a free map of public fishing access in Washington State (boat lau
 How to review
 1. Launch the app. Location is optional; declining still shows the whole state. Outside Washington the map opens statewide: zoom in on Puget Sound (Seattle/Tacoma) to see colored pins.
 2. Tap any colored pin to open its card. It starts with what's biting now; the arrows turn pages for each species and its best months, sunrise/sunset, tides (marine sites) and Apple Weather wind and rain for the planned hour. Tapping water or a river opens a card for that area or river.
-3. Tap "All species" at the top to filter, or the date and time pills to plan another day. Pins recolor.
-4. With no card open, "Rivers" at the top draws river lines and the (i) button opens the guidance note with a link to WDFW. The rating colour key is the second to last page of every card.
+3. Tap the fish icon at the top to filter by species, or the calendar icon to plan another date and time. Pins recolor.
+4. With no card open, the waves icon at the top draws river lines and the (i) button opens the guidance note with a link to WDFW. The rating colour key is the second to last page of every card.
 
 Data and scope
 - Access sites, marine areas and lakes come from public Washington Department of Fish and Wildlife (WDFW) map services; tides from NOAA; river flow from USGS; weather from WeatherKit. The app is not affiliated with or endorsed by WDFW.
