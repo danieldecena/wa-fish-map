@@ -101,7 +101,7 @@ Do **not** declare tracking domains. WeatherKit is Apple’s framework; you are 
 
 ## Screenshots
 
-ASC holds 6 on the iPhone 6.5" slot (1284x2778): Tacoma, Boston Harbor sheet, Seattle, San Juans, Spokane, Hood Canal. A replacement set was captured 2026-10-27 at 09:00-09:10 in daylight on the iPhone 18 Pro simulator from build 084b492 against live data: five maps with `simctl location` set per region and a 50 s load wait (25 s caught Tacoma before its tiles), and the Boston Harbor sheet opened by tapping its pin, not the `-uiTesting` seam. Resized with `sips -z 2778 1284` into `screenshots/asc-6.5/`; not yet uploaded. iPhone-only, so no iPad set is required.
+ASC holds 6 on the iPhone 6.5" slot (1284x2778): Tacoma, Boston Harbor sheet, Seattle, San Juans, Spokane, Hood Canal. A replacement set was captured 2026-12-22 on the iPhone Air simulator (iOS 27.2) from `main` at d00d2da against live data, after the spotlight card replaced the detail sheet: five maps with `simctl location` set per region (Tacoma 47.29,-122.52; Seattle 47.61,-122.33; San Juans 48.53,-123.02; Spokane 47.66,-117.43; Hood Canal 47.55,-123.00) and 45 s or more from launch to capture, and the Boston Harbor card opened by tapping its pin (location 47.14,-122.90), not the `-uiTesting` seam. It was dark at capture time, so the plan was set to Dec 23 about 9 AM with the app's own date picker on each launch, and the status bar clock was overridden to match. Ratings are December's. Resized from 1260x2736 with `sips -z 2778 1284` into `screenshots/asc-6.5/`; not yet uploaded. iPhone-only, so no iPad set is required.
 
 ## Checklist
 
