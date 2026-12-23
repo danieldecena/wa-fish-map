@@ -83,7 +83,7 @@ struct SelectionCard: View {
 
     /// `compact` drops the subtitle, so the rules text fits without scrolling.
     private func header(last: Int, compact: Bool) -> some View {
-        HStack(alignment: .top, spacing: 2) {
+        HStack(alignment: .top, spacing: 0) {
             if let backTitle {
                 iconButton("chevron.backward", label: "Back to \(backTitle)", id: "cardBackButton", action: onBack)
             }
@@ -130,7 +130,7 @@ struct SelectionCard: View {
             Image(systemName: symbol)
                 // An icon past this size runs into its neighbour.
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                .frame(width: 40, height: 44).contentShape(Rectangle())
+                .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(label)

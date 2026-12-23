@@ -20,6 +20,12 @@ struct PinTooltip: View {
     let side: TooltipPlacement.Side
     let pointerX: CGFloat
 
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var surface: AnyShapeStyle {
+        contrast == .increased ? AnyShapeStyle(Color(.systemBackground)) : AnyShapeStyle(.regularMaterial)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(name).font(.subheadline.weight(.semibold))
@@ -31,7 +37,7 @@ struct PinTooltip: View {
         }
         .padding(10)
         .frame(width: Self.width, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .background(surface, in: RoundedRectangle(cornerRadius: 10))
         .overlay(alignment: side == .below ? .topLeading : .bottomLeading) { pointer }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("pinTooltip")
@@ -42,7 +48,7 @@ struct PinTooltip: View {
         if side == .above || side == .below {
             Image(systemName: side == .above ? "arrowtriangle.down.fill" : "arrowtriangle.up.fill")
                 .font(.system(size: 10))
-                .foregroundStyle(.regularMaterial)
+                .foregroundStyle(surface)
                 .frame(width: 14, height: 8)
                 .offset(x: pointerX - 7, y: side == .above ? 8 : -8)
         }

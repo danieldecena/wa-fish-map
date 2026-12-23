@@ -52,6 +52,20 @@ final class SheetOrderUITests: XCTestCase {
         }
     }
 
+    func testTheCardsButtonsAreFortyFourPoints() {
+        let app = launch(detail: "site")
+        guard element(app, "selectionCard").waitForExistence(timeout: 120) else {
+            XCTFail("The card never came up. On screen: \(Self.labels(app))")
+            return
+        }
+        for id in ["wdfwShieldButton", "closeCardButton", "cardPreviousButton", "cardNextButton"] {
+            let size = element(app, id).frame.size
+            // Frames come back as 43.999…, hence the half point.
+            XCTAssertGreaterThanOrEqual(size.width, 43.5, "\(id) is \(size.width) wide.")
+            XCTAssertGreaterThanOrEqual(size.height, 43.5, "\(id) is \(size.height) tall.")
+        }
+    }
+
     func testSiteCardLeadsWithWhatsBiting() {
         assertBitingLeads(detail: "site")
     }

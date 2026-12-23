@@ -28,7 +28,6 @@ struct FishingMapView: View {
     @State private var cardFrame: CGRect = .zero
     @State private var viewport: SpotlightViewport?
     @State private var tooltipHeight: CGFloat = 60
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var showDisclaimer = false
     @State private var heatZones: [HeatZone] = []
@@ -152,7 +151,7 @@ struct FishingMapView: View {
             }
         }
         .overlay { cardOverlay }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: selection != nil)
+        .animation(.easeInOut(duration: 0.2), value: selection != nil)
         .sensoryFeedback(.selection, trigger: selection) { _, new in new != nil }
         .overlay {
             // Total load failure (no live data, no bundled sample): the kit's
@@ -205,7 +204,10 @@ struct FishingMapView: View {
             recomputeHeatZones()
         }
         .onChange(of: selectedSpecies) { recomputeHeatZones() }
-        .onChange(of: selection) { refreshSpotlight() }
+        .onChange(of: selection) {
+            refreshSpotlight()
+            announceSelection()
+        }
         .onChange(of: metersPerPoint) {
             if case .pin? = selection { refreshSpotlight() }
         }
@@ -352,6 +354,14 @@ struct FishingMapView: View {
 
     private func refreshSpotlight() {
         spotlight = selection.flatMap { model.spotlight(for: $0, metersPerPoint: metersPerPoint) }
+    }
+
+    private func announceSelection() {
+        guard let selection, let spotlight,
+              let data = CardData.make(.selection(selection), members: spotlight.memberIDs, model: model,
+                                       planDate: planDate, filter: selectedSpecies) else { return }
+        UIAccessibility.post(notification: .announcement, argument: SpotlightAnnouncement.text(
+            name: data.title, selection: selection, sites: spotlight.memberIDs.count))
     }
 
     // MARK: Card
@@ -718,8 +728,13 @@ struct FishingMapView: View {
 /// Rounded on both size classes so the bars float over the map instead of
 /// spanning edge-to-edge on iPhone.
 struct GlassCard: ViewModifier {
+    @Environment(\.colorSchemeContrast) private var contrast
+
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
+        // Increase Contrast: nothing of the map behind the words.
+        if contrast == .increased {
+            content.background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 14))
+        } else if #available(iOS 26.0, *) {
             content.glassEffect(.regular, in: .rect(cornerRadius: 14))
         } else {
             content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
