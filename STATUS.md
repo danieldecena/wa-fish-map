@@ -141,6 +141,12 @@ current counts rather than trusting a number written here.
 
 ## Decision log
 
+### 2026-12-23 (catch reports re-checked, Dec 19 report)
+- Pass recorded in `docs/research/2026-12-23-river-reports.md`: Lower Columbia coho Slow and Kalama coho Fair (was Good), both from The Guide's Forecast of Dec 19. Cowlitz keeps its Dec 5 Slow until Dec 26. Every other river is gray. Fair is an editorial reading of "a few nice late-run coho".
+- Removed the undated, unsourced Lower Columbia Chinook line: it could never lapse and goes false on Jan 1.
+- Open: from Jan 1 Lower Columbia coho is release only, and the Dec 19 Slow keeps colouring its pin until Jan 9. Drop or mark it on or about Jan 1.
+- Checks: 264 Node tests pass. Not published until Daniel says so.
+
 ### 2026-12-22 (spotlight card)
 - Decided: a docked card replaces the detail sheets and the iPad side panel (the app is iPhone only). The colour key and disclaimer moved onto the card, so with nothing selected the map shows rating colours with no key on screen.
 - Decided: a tap near a pin belongs to the pin, not the water under it; one the pin does not take answers about 0.4 s later.

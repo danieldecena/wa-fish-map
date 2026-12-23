@@ -13,17 +13,16 @@
   var DAY = 86400000;
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  /* Reports through Dec 5, 2026. asOf is the date of the report each rating comes from. Pass of 2026-12-11: docs/research/2026-12-11-river-reports.md
-     (previous pass 2026-11-17). An entry no newer report rates keeps its old date; past 21 days it stops colouring its pin. */
+  /* Reports through Dec 19, 2026. asOf is the date of the report each rating comes from. Pass of 2026-12-23: docs/research/2026-12-23-river-reports.md
+     (previous pass 2026-12-11). An entry no newer report rates keeps its old date; past 21 days it stops colouring its pin. */
   var SITES = [
     { id: 'cowlitz', name: 'Cowlitz River', sub: 'Below the hatchery at Salkum', hl: true,
       reports: { 'Coho Salmon': { r: 'slow', asOf: '2026-12-05', phrase: 'Coho fishing is brutally slow', d: 'Coho fishing is brutally slow, and the latest creel survey found no one fishing. A guide reports the B-run came in at about half of what was expected.',
         src: { label: 'The Guide\u2019s Forecast, Dec 5', url: 'https://www.theguidesforecast.com/free/kalama-coho-offer-the-best-river-bet/287784/' } },
       'Chinook Salmon': { r: 'fair', release: true, asOf: '2026-10-03', d: 'Chinook are being caught here but must be released.' } } },
     { id: 'columbia', name: 'Lower Columbia River', sub: 'Tongue Point to Bonneville Dam', hl: true,
-      reports: { 'Coho Salmon': { r: 'slow', asOf: '2026-12-05', phrase: 'fishing is slow', d: 'Fishing is slow and effort is dropping off. Most late coho are now in the tributaries.',
-        src: { label: 'The Guide\u2019s Forecast, Dec 5', url: 'https://www.theguidesforecast.com/free/kalama-coho-offer-the-best-river-bet/287784/' } },
-      'Chinook Salmon': { r: 'fair', release: true, asOf: null, d: 'The mainstem is closed for Chinook retention. Plenty are still caught and released.' } } },
+      reports: { 'Coho Salmon': { r: 'slow', asOf: '2026-12-19', phrase: 'Fishing is slow', d: 'Fishing is slow and few coho remain.',
+        src: { label: 'The Guide\u2019s Forecast, Dec 19', url: 'https://www.theguidesforecast.com/free/fishing-slows-this-winter/288116/' } } } },
     { id: 'lewis', name: 'Lewis River', sub: 'Mouth to Merwin Dam', hl: true,
       reports: { 'Coho Salmon': { r: 'fair', asOf: '2026-11-14', d: 'Fishing is rated fair and slowing some, though there are still quality fish around.',
         src: { label: 'The Guide\u2019s Forecast, Nov 14', url: 'https://www.theguidesforecast.com/free/kalama-river-coho-fishing/287424/' } },
@@ -48,8 +47,8 @@
         src: { label: 'The Guide’s Forecast, Oct 15', url: 'https://www.theguidesforecast.com/sw-washington-fishing/sw-washington-fishing-49/286992/' } } } },
     /* Slow is only ever the source's own word (slow or poor), kept in phrase. Never worked out from a number. */
     { id: 'kalama', name: 'Kalama River', sub: 'Lower river near Kalama', hl: true,
-      reports: { 'Coho Salmon': { r: 'good', asOf: '2026-12-05', d: 'Called the best coho bet in the region this week: recent rain lifted the river and quality fish remain, though the late run is about half of what was expected.',
-        src: { label: 'The Guide\u2019s Forecast, Dec 5', url: 'https://www.theguidesforecast.com/free/kalama-coho-offer-the-best-river-bet/287784/' } } } },
+      reports: { 'Coho Salmon': { r: 'fair', asOf: '2026-12-19', d: 'A guide reports a few nice late-run coho still being caught, with the river doing better than most for them.',
+        src: { label: 'The Guide\u2019s Forecast, Dec 19', url: 'https://www.theguidesforecast.com/free/fishing-slows-this-winter/288116/' } } } },
     /* Added 2026-10-26 (docs/research/2026-10-26-puget-river-reports.md). No rating since 2026-11-17: WDFW lists no Skagit salmon season after Nov 15
        (docs/research/2026-11-16-river-rules.md), and no report since the Confluence Fly Shop's of Oct 10 rates it. A gray No report pin, like Washougal. */
     { id: 'skagit', name: 'Skagit River', sub: 'Mouth to Marblemount Bridge', hl: true, tap: 'skagit-river', ll: [48.4902, -122.2209], added: '2026-10-26',
