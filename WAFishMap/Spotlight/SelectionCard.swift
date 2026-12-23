@@ -99,6 +99,10 @@ struct SelectionCard: View {
             .foregroundStyle(.tint)
             iconButton("xmark", label: "Close", id: "closeCardButton", action: onClose)
         }
+        // The buttons' own empty edges sit in the card's padding, so a name
+        // keeps its width beside three of them.
+        .padding(.trailing, -8)
+        .padding(.leading, backTitle == nil ? 0 : -8)
     }
 
     /// Never cut short: a place is told apart by the end of its name.
