@@ -378,6 +378,10 @@ struct FishingMapRepresentable: UIViewRepresentable {
         func syncSpotlight(_ mapView: MKMapView) {
             guard parent.spotlight != appliedSpotlight else { return }
             appliedSpotlight = parent.spotlight
+            // With the camera still, MapKit can leave a removed overlay painted
+            // until the next pan (a pin's ring after its card closed), so each
+            // is blanked before it goes.
+            for overlay in spotlightOverlays { mapView.renderer(for: overlay)?.alpha = 0 }
             mapView.removeOverlays(spotlightOverlays)
             spotlightOverlays = parent.spotlight.map(SpotlightOverlays.overlays(for:)) ?? []
             mapView.addOverlays(spotlightOverlays, level: .aboveLabels)
