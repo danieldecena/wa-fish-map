@@ -148,6 +148,11 @@ current counts rather than trusting a number written here.
 
 ## Decision log
 
+### 2026-12-23 (weather device tests fixed)
+- Both tests asserted on the card's first page. With the simulator skip removed they failed before the change and passed after it, on the iPhone Air simulator.
+- On the iPhone: the out-of-range test passed; the live-wind test has not run, because the phone auto-locked between the two (launch refused, "Locked").
+- Seen: WeatherKit resolved live on the iPhone Air simulator (iOS 27.2), against the CLAUDE.md note that the simulator cannot sign it. Seen once, cause not checked; the skips stay.
+
 ### 2026-12-23 (card: Directions under Spot, tide heights)
 - Decided (Daniel): Directions in Maps moves from the colour key page under Rules to the launch facts page under Spot.
 - Tide heights broke at every text size above the default. The column now grows with the text, and a tide takes two lines only when one cannot hold it.
