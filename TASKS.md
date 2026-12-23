@@ -1,8 +1,6 @@
 ## Tasks
 - [ ] [you] Try live reload from an Xcode opened by InjectionNext
 - [ ] Retake the App Review recording for the card
-- [ ] Card: move Directions in Maps from under Rules to Spot
-- [ ] Card: tide heights wrap onto two lines at large text
 - [ ] WeatherKit device tests: page to the weather page before asserting
 - [ ] Check whether a late location fix overrides the camera fit on a selection
 - [ ] [you] Hand-test whether a pin's 44pt tap area works on the phone
@@ -22,6 +20,8 @@
 
 ### 2026-12-23 — cleared from Tasks
 
+- [x] Card: move Directions in Maps from under Rules to Spot -- b7f617d
+- [x] Card: tide heights wrap onto two lines at large text -- 186d2df
 - [x] Spotlight card: named page sections and a wider card -- dd2e422
 - [x] [you] Try the spotlight card on your phone -- 2026-12-23
 - [x] Depth shading layer (version 50)

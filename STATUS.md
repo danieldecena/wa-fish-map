@@ -139,7 +139,7 @@
 
 ## Next Up
 
-- Spotlight card: tried on the iPhone 2026-12-23. Move Directions in Maps to Spot first, then retake the App Store screenshots and review recording for the next version.
+- Spotlight card: retake the App Store screenshots and review recording for the next version; 1.1 in App Review has the old card.
 - River rules: next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
 - Water focus for lakes needs lake outlines (NHD or WDFW) before any work starts.
 
@@ -147,6 +147,11 @@ Everything else open lives in `TASKS.md`; run `~/bin/tasks-box.sh` for the
 current counts rather than trusting a number written here.
 
 ## Decision log
+
+### 2026-12-23 (card: Directions under Spot, tide heights)
+- Decided (Daniel): Directions in Maps moves from the colour key page under Rules to the launch facts page under Spot.
+- Tide heights broke at every text size above the default. The column now grows with the text, and a tide takes two lines only when one cannot hold it.
+- Checks: full test plan passed with the tide fix; the card tests passed after the move; both pages screenshotted on the iPhone Air simulator. Not checked: the iPhone itself, or the smallest phone.
 
 ### 2026-12-23 (session close)
 - Dropped from Known broken: "screenshots predate the 2026-10-14 design pass". They were retaken on 2026-12-23 (bbe8925). They do not show the named sections.
