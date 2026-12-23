@@ -33,7 +33,7 @@ struct PinTooltip: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
                 if isClosed { ClosedBadge() } else { RatingBadge(rating: rating) }
-                Text(kind).font(.caption).foregroundStyle(.secondary)
+                Text(kind).font(.caption).foregroundStyle(DS.Ink.fineprint)
             }
         }
         .padding(10)

@@ -139,7 +139,7 @@ struct RatingLegend: View {
     private func entry(_ color: Color, _ label: String) -> some View {
         HStack(spacing: 3) {
             Circle().fill(color).frame(width: 8, height: 8)
-            Text(label).font(DS.TypeScale.legend).foregroundStyle(.secondary).fixedSize()
+            Text(label).font(DS.TypeScale.legend).foregroundStyle(DS.Ink.fineprint).fixedSize()
         }
     }
 }
@@ -218,7 +218,7 @@ struct LakeFactsSection: View {
             }
             Text("From WDFW's lowland lakes map (2014). Species listed are not a stocking or season guarantee.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.fineprint)
         }
         .font(.subheadline)
         .accessibilityIdentifier("lakeFactsSection")

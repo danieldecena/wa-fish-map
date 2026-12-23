@@ -41,6 +41,6 @@ struct DaylightView: View {
             Text(Self.time.string(from: time))
                 .font(.subheadline.monospacedDigit())
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(DS.Ink.fineprint)
     }
 }

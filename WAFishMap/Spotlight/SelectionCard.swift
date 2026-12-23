@@ -66,6 +66,7 @@ struct SelectionCard: View {
             guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
             turn(drag.translation.width < 0 ? 1 : -1, from: current, count: pages.count)
         })
+        .tint(DS.Ink.link)
         .modifier(GlassCard())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("selectionCard")
@@ -113,7 +114,7 @@ struct SelectionCard: View {
             // label beside the pin already carries the spot's name.
             Text(backTitle ?? data.title).font(.headline).fixedSize(horizontal: false, vertical: true)
             if !compact {
-                Text(backTitle == nil ? data.subtitle : data.title).font(.caption).foregroundStyle(.secondary)
+                Text(backTitle == nil ? data.subtitle : data.title).font(.caption).foregroundStyle(DS.Ink.fineprint)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -158,7 +159,7 @@ struct SelectionCard: View {
                         }
                     }
                 } else {
-                    Text("\(current + 1) of \(count)").font(.caption).foregroundStyle(.secondary)
+                    Text("\(current + 1) of \(count)").font(.caption).foregroundStyle(DS.Ink.fineprint)
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -202,7 +203,7 @@ struct SelectionCard: View {
             AccessFactsView(site: data.site, pier: data.pier, isMarine: data.isMarine)
         case .directions:
             Text("Directions").font(.headline)
-            Text(data.site?.directions ?? "").font(.caption).foregroundStyle(.secondary)
+            Text(data.site?.directions ?? "").font(.caption).foregroundStyle(DS.Ink.fineprint)
         case .lakeFacts:
             if let lake = data.lake { LakeFactsSection(lake: lake) }
         case .daylight:
@@ -239,7 +240,8 @@ struct SelectionCard: View {
                 Text("WDFW lists this pier as closed. Check the WDFW page before you go.")
                     .font(.caption)
             }
-            if data.river != nil { RatingBadge(rating: data.rating) }
+            // Words, not a rating badge: flow says nothing about the fishing.
+            if let flow = data.flowNote { Text(flow) }
         }
         if !names.isEmpty {
             Text("What's biting").font(.headline)
@@ -253,18 +255,18 @@ struct SelectionCard: View {
                 }
             }
         } else if !data.emptyMessage.isEmpty {
-            Text(data.emptyMessage).foregroundStyle(.secondary)
+            Text(data.emptyMessage).foregroundStyle(DS.Ink.fineprint)
         }
         if data.hiddenSpeciesCount > 0 {
             Text("\(data.hiddenSpeciesCount) more not in season this month")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(DS.Ink.fineprint)
         }
     }
 
     private var verifyLabel: some View {
         Label("Season varies — verify", systemImage: "exclamationmark.triangle")
             .font(.caption2)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(DS.Ink.fineprint)
             .accessibilityIdentifier("verifyBadge")
     }
 
@@ -274,7 +276,7 @@ struct SelectionCard: View {
             Text(season.species).font(.subheadline.weight(.semibold))
         }
         if let size = SpeciesSize.typical(for: season.species) {
-            Text("Typical size \(size.range)").font(.caption).foregroundStyle(.secondary)
+            Text("Typical size \(size.range)").font(.caption).foregroundStyle(DS.Ink.fineprint)
         }
         if season.riskMonths.contains(month) {
             verifyLabel
@@ -285,10 +287,10 @@ struct SelectionCard: View {
         SeasonRibbon(season: season, month: month, showsInitials: true)
         if let bestTime = season.bestTime {
             Label("Best time: \(bestTime)", systemImage: "clock")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(DS.Ink.fineprint)
         }
         if let bait = season.bait {
-            Label(bait, systemImage: "fish").font(.caption).foregroundStyle(.secondary)
+            Label(bait, systemImage: "fish").font(.caption).foregroundStyle(DS.Ink.fineprint)
         }
     }
 
@@ -301,10 +303,10 @@ struct SelectionCard: View {
             .accessibilityIdentifier("wdfwLink")
         }
         if let disclaimer = guide?.disclaimer {
-            Text(disclaimer).font(.caption).foregroundStyle(.secondary)
+            Text(disclaimer).font(.caption).foregroundStyle(DS.Ink.fineprint)
                 .accessibilityIdentifier("guidanceDisclaimer")
         }
-        Text("Not for navigation or safety decisions.").font(.caption).foregroundStyle(.secondary)
+        Text("Not for navigation or safety decisions.").font(.caption).foregroundStyle(DS.Ink.fineprint)
         if let updated = guide?.updated {
             Text("Guidance updated \(updated)").font(.caption2).foregroundStyle(DS.Ink.fineprint)
         }

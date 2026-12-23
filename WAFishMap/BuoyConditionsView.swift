@@ -36,7 +36,7 @@ struct BuoyConditionsView: View {
         if let observation, let station, !observation.isEmpty {
             Label(station.name, systemImage: "dot.radiowaves.up.forward")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.fineprint)
             if let wave = observation.waveHeightMeters {
                 reading("Wave height",
                         String(format: "%.1f ft", wave.value * 3.28084),
@@ -55,11 +55,11 @@ struct BuoyConditionsView: View {
             // rendering nothing, which reads as "nothing to report".
             Text("The nearest buoy isn't reporting waves or water temperature right now.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.fineprint)
         } else if failed {
             Text("Buoy conditions unavailable right now.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.fineprint)
             Link("Check NDBC", destination: URL(string: "https://www.ndbc.noaa.gov")!)
                 .font(.caption)
         } else {

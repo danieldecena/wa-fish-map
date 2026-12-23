@@ -58,6 +58,7 @@ struct CardDataTests {
         let river = try #require(model.rivers.first)
         let data = try #require(card(.selection(.river(river.id)), model))
         #expect(data.extras == [.flow])
+        #expect(data.flowNote?.hasPrefix("Water flow: ") == true)
         #expect(data.species.count == (model.guide?.freshwater?.byWaterbody?[river.name]?.count ?? 0))
     }
 

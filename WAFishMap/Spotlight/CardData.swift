@@ -7,6 +7,8 @@ struct CardData {
     let title: String
     let subtitle: String
     var rating: FishingRating?
+    /// Where a river's flow sits against its own history. Rivers only.
+    var flowNote: String?
     var isClosed = false
     var fishery: AreaFishery?
     /// What the card lists and gives a page each.
@@ -65,8 +67,10 @@ struct CardData {
             if let stats = model.stats(for: river), let discharge = model.flow(for: river)?.discharge {
                 let day = PlanClock.day(for: planDate)
                 data.rating = stats.rating(discharge: discharge, month: month, day: day)
-                data.emptyMessage = stats.summary(discharge: discharge, month: month, day: day) ?? ""
+                data.flowNote = stats.summary(discharge: discharge, month: month, day: day)
+                    .map { "Water flow: \($0.prefix(1).lowercased())\($0.dropFirst())" }
             }
+            data.flowNote = data.flowNote ?? "Water flow: no reading to compare"
             data.extras = [.flow]
             return data
         case .selection(.lake(let id)):

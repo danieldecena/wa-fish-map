@@ -41,7 +41,7 @@ struct TidePredictionsView: View {
                         .font(.subheadline.monospacedDigit())
                         .frame(width: 56, alignment: .trailing)
                 }
-                .foregroundStyle(isNext ? .primary : .secondary)
+                .foregroundStyle(isNext ? Color.primary : DS.Ink.fineprint)
             }
             Text("NOAA predictions at the nearest station. Not a tide book.")
                 .font(.caption2)
@@ -49,7 +49,7 @@ struct TidePredictionsView: View {
         } else if failed {
             Text("Tides unavailable right now.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.fineprint)
             Link("Check NOAA tide predictions",
                  destination: URL(string: "https://tidesandcurrents.noaa.gov")!)
                 .font(.caption)
