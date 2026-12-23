@@ -296,9 +296,11 @@ struct FishingMapView: View {
 
     /// Ease to the user once, and only when it helps: a fix outside Washington
     /// would frame an empty map, and a user who has already moved the camera has
-    /// said where they want to be.
+    /// said where they want to be. So has one with a card open: a pin already in
+    /// view moves nothing, so `userMovedCamera` alone would let the fix pull away.
     private func recenterOnFixIfAppropriate() {
-        guard !userMovedCamera, let fix = location.fix, Self.isInWashington(fix) else { return }
+        guard !userMovedCamera, selection == nil,
+              let fix = location.fix, Self.isInWashington(fix) else { return }
         focusRegion = MKCoordinateRegion(
             center: fix,
             span: MKCoordinateSpan(latitudeDelta: 0.9, longitudeDelta: 0.9)
