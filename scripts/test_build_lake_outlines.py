@@ -6,7 +6,6 @@ import unittest
 
 import build_lake_outlines as b
 
-
 COW = {"name": "Cow Lake", "acres": 100.0}
 SQUARE = [
     (-122.0, 47.0),
