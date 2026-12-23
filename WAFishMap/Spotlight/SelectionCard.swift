@@ -351,6 +351,7 @@ struct SelectionCard: View {
         RatingLegend()
         if let name = data.directionsName, let coordinate = data.coordinate {
             DirectionsButton(name: name, coordinate: coordinate)
+                .accessibilityIdentifier("directionsButton")
         }
     }
 }
