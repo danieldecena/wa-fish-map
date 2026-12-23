@@ -5,7 +5,7 @@ import XCTest
 /// `SiteMarkerView.apply` sets `accessibilityLabel` and the
 /// strings are unit-tested, but they had never been observed on screen — a pinch
 /// through XCUITest rotates an `MKMapView` instead of zooming it, so the camera
-/// never left the statewide framing, where `MapDetailLevel` draws no pins at all.
+/// never left the statewide framing, which drew no pins at all at the time.
 /// Double-tap is the zoom gesture MapKit does honour from a synthesised event.
 ///
 /// Runs against live WDFW data on purpose. The `-uiTesting` fixture holds three

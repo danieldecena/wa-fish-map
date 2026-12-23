@@ -66,7 +66,7 @@ fishing,Washington,trout,lakes,boat launch,pier,salmon,Puget Sound,tides,river,m
 WA Fish Map is a free map of public fishing access in Washington State (boat launches, piers, lakes, rivers) with editorial seasonal timing. No sign-in is needed.
 
 How to review
-1. Launch the app. Location is optional; declining still shows the whole state. Outside Washington the map opens statewide: zoom in on Puget Sound (Seattle/Tacoma) to see colored pins.
+1. Launch the app. Location is optional; declining still shows the whole state. Outside Washington the map opens statewide with pins grouped into numbered badges: tap a badge to zoom in to its spots.
 2. Tap any colored pin to open its card. It starts with what's biting now; the arrows turn pages for each species and its best months, sunrise/sunset, tides (marine sites) and Apple Weather wind and rain for the planned hour. Tapping water or a river opens a card for that area or river.
 3. Tap the fish icon at the top to filter by species, or the calendar icon to plan another date and time. Pins recolor.
 4. With no card open, the waves icon at the top draws river lines and the (i) button opens the guidance note with a link to WDFW. The rating colour key is the second to last page of every card.
