@@ -39,7 +39,7 @@ struct RiverConditionsView: View {
                 // of them wrongly.
                 if let at = flow?.dischargeAt {
                     Label(Self.stamp(at), systemImage: "clock")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(DS.Ink.fineprint)
                 }
                 if let tempC = flow?.waterTempC, let tempF = flow?.waterTempF {
                     Divider()
@@ -47,7 +47,7 @@ struct RiverConditionsView: View {
                         .font(.subheadline.weight(.medium))
                     if let at = flow?.waterTempAt {
                         Label(Self.stamp(at), systemImage: "clock")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(DS.Ink.fineprint)
                     }
                 }
                 Divider()
@@ -59,17 +59,17 @@ struct RiverConditionsView: View {
                 // Distinguishing these two matters: "no gauge exists" is
                 // permanent, "no reading right now" is not.
                 Text("No USGS gauge on this \(river.kind.rawValue), so there is nothing to report on its flow.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(DS.Ink.fineprint)
             } else if !flowsLoaded {
                 Text("Couldn't reach USGS for a live reading. Check your connection and reopen.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(DS.Ink.fineprint)
                 if let stats {
                     Text("USGS gauge \(stats.gaugeName.capitalized)")
                         .font(.caption2).foregroundStyle(DS.Ink.fineprint)
                 }
             } else {
                 Text("This river has a gauge, but it is not reporting right now.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(DS.Ink.fineprint)
                 if let stats {
                     Text("USGS gauge \(stats.gaugeName.capitalized)")
                         .font(.caption2).foregroundStyle(DS.Ink.fineprint)

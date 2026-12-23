@@ -15,12 +15,12 @@ struct AccessFactsView: View {
                       systemImage: site.hasLaunch ? "ferry" : "figure.fishing")
                 Label(site.hasRestrooms ? "Restrooms on site" : "No restrooms",
                       systemImage: site.hasRestrooms ? "checkmark.circle" : "xmark.circle")
-                    .foregroundStyle(site.hasRestrooms ? .primary : .secondary)
+                    .foregroundStyle(site.hasRestrooms ? Color.primary : DS.Ink.fineprint)
                 if site.hasCamping { Label("Camping", systemImage: "tent") }
                 if site.ada.any { Label(adaSummary(site), systemImage: "figure.roll") }
                 if !site.openDates.isEmpty { Label("Open: \(site.openDates)", systemImage: "calendar") }
                 if !site.publicNotes.isEmpty {
-                    Text(site.publicNotes).font(.caption).foregroundStyle(.secondary)
+                    Text(site.publicNotes).font(.caption).foregroundStyle(DS.Ink.fineprint)
                 }
             }
             if let pier, !pier.websiteURL.isEmpty, let url = URL(string: pier.websiteURL) {

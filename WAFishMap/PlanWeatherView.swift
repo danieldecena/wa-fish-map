@@ -67,11 +67,11 @@ struct PlanWeatherView: View {
             // question the user did not ask.
             Text("The forecast doesn't reach that date yet.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.fineprint)
         } else if failed {
             Text("Wind and rain unavailable right now.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.Ink.fineprint)
         } else {
             ProgressView()
         }

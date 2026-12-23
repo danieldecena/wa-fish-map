@@ -163,6 +163,11 @@ current counts rather than trusting a number written here.
 - Decided: submit 1.1 (2) without a WeatherKit screen recording, on Daniel's call. The recording line was removed from the review notes. Release is manual: after approval 1.1 stays unpublished until released in App Store Connect.
 - Not verified: the spotlight card, VoiceOver and the Apple Weather mark have not been tried on a physical iPhone in this build.
 
+### 2026-12-23 (spotlight card critique: two fixes)
+- Decided: the card's grey text is now label colour at 80% (`DS.Ink.fineprint`), because `.secondary` measured 3.1 to 3.6:1 on the glass; one light screenshot now reads 9.2:1. The test floor moved from 3.0 to 4.5.
+- Decided: a river card says "Water flow: ..." in words and no longer shows a rating badge, which read as a fishing rating.
+- Still open from the critique: 9 to 15 unnamed pages, the narrow fixed-size card, the shield icon reading as a warning. Figma's `ink.fineprint` variable is now behind the app.
+
 ### 2026-12-23 (catch reports re-checked, Dec 19 report)
 - Pass recorded in `docs/research/2026-12-23-river-reports.md`: Lower Columbia coho Slow and Kalama coho Fair (was Good), both from The Guide's Forecast of Dec 19. Cowlitz keeps its Dec 5 Slow until Dec 26. Every other river is gray. Fair is an editorial reading of "a few nice late-run coho".
 - Removed the undated, unsourced Lower Columbia Chinook line: it could never lapse and goes false on Jan 1.

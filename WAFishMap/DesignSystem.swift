@@ -130,10 +130,14 @@ enum DS {
         /// Disclaimers, attributions, "updated" stamps, axis words.
         ///
         /// Was `.tertiary`, about 1.7:1 on white: below any floor, and it
-        /// carried a season-risk reason, which is safety-relevant. It is the
-        /// secondary label colour so that size, not lightness, separates fine
-        /// print from the supporting text above it.
-        static let fineprint = Color(uiColor: .secondaryLabel)
+        /// carried a season-risk reason, which is safety-relevant. It is also the
+        /// card's secondary ink, so size, not lightness, separates fine print
+        /// from the supporting text above it. Darker than `.secondaryLabel`,
+        /// which measured 3.1 to 3.6:1 on the card's glass.
+        static let fineprint = Color(uiColor: UIColor { traits in
+            let white: CGFloat = traits.userInterfaceStyle == .dark ? 1 : 0
+            return UIColor(red: white, green: white, blue: white, alpha: 0.8)
+        })
     }
 
     // MARK: - Type

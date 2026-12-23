@@ -56,10 +56,10 @@ struct SeasonRibbon: View {
                         Text(Self.initials[cell.month - 1]).frame(maxWidth: .infinity)
                     }
                 }
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.caption2).foregroundStyle(DS.Ink.fineprint)
             } else {
                 Text(Self.caption(cells))
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(.caption2).foregroundStyle(DS.Ink.fineprint)
             }
         }
         .accessibilityElement(children: .ignore)
