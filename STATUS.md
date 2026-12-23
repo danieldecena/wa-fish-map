@@ -148,6 +148,11 @@ current counts rather than trusting a number written here.
 
 ## Decision log
 
+### 2026-12-23 (late location fix pulled the map off an open card)
+- Real for a pin card: a pin already in view moves nothing, so a fix arriving later eased the camera away. Lake fits held. A fix now leaves the map alone while a card is open.
+- Checked on the iPhone Air simulator by sending a fix after launch, before and after; with no card open the map still moves to the fix. No automated test: the rule is in the view.
+- Not explained: the wide view seen once over a preselected lake; it did not recur.
+
 ### 2026-12-23 (weather device tests fixed)
 - Both tests asserted on the card's first page. With the simulator skip removed they failed before the change and passed after it, on the iPhone Air simulator.
 - On the iPhone: the out-of-range test passed; the live-wind test has not run, because the phone auto-locked between the two (launch refused, "Locked").
