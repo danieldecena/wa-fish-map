@@ -79,14 +79,13 @@ Data and scope
 WeatherKit (Guideline 5.2.5)
 - WeatherKit is used in one place: the "Wind & rain" page of the card for any launch or pier (tap a pin, then press the left arrow three times).
 - Directly under the forecast the app shows the Apple Weather mark (served by WeatherAttribution, light/dark variant) and an "Other data sources" link that opens WeatherAttribution.legalPageURL. Tapping the mark opens the same page.
-- A screen recording on a physical iPhone showing this is attached.
 
 Privacy
 - No accounts, ads, analytics or tracking. Device location stays on the device and only centers the map. Weather and directions use the selected site's coordinates, not the user's. App Privacy: Data Not Collected.
 - Privacy policy: https://danieldecena.github.io/wa-fish-map/privacy.html
 ```
 
-Before submitting this text, reshoot the screen recording: the attached one shows the old detail sheet.
+1.1 was submitted 2026-12-23 without a screen recording. If App Review asks about WeatherKit, record the card's "Wind & rain" page on a physical iPhone and attach it with the reply.
 
 ## App Privacy questionnaire (ASC) — fill exactly
 
@@ -120,4 +119,5 @@ Submitted 2026-09-16 3:18 PM: iOS App 1.0 (6), Waiting for Review, manual releas
 - [x] Save -> Add for Review -> Submit for Review (2026-09-16)
 - [x] Rejected 2026-09-21, 5.2.5 WeatherKit attribution; fix uploaded as build **8**
 - [x] Resubmitted 2026-09-21 5:30 PM: 1.0 (8), recording attached, notes updated, reply posted — Waiting for Review
+- [x] Submitted 2026-12-23: 1.1 (2), no recording attached, release set to manual -- Waiting for Review
 - [ ] Release after approval
