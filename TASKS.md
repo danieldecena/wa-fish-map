@@ -3,6 +3,8 @@
 - [ ] Retake the App Review recording for the card
 - [ ] Card: move Directions in Maps from under Rules to Spot
 - [ ] Card: tide heights wrap onto two lines at large text
+- [ ] WeatherKit device tests: page to the weather page before asserting
+- [ ] Check whether a late location fix overrides the camera fit on a selection
 - [ ] [you] Hand-test whether a pin's 44pt tap area works on the phone
 - [ ] Map colours: most areas read Fair; decide on PR 47's scoring plan
 - [ ] Check Kingston Public Pier's marine area against WDFW's boundary

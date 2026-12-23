@@ -133,22 +133,25 @@
 
 ## Known broken
 
-- The App Store screenshots predate the 2026-10-14 design pass; refresh them
-  at the next submission.
 - The pin's 44pt tap area (`MarkerMetrics.hitRect`) is unproven:
   `MarkerEdgeTapUITests` passes with it refusing every touch, on the simulator
   and on the iPhone. Only a hand tap on the phone can say.
 
 ## Next Up
 
-- Spotlight card: tried on the iPhone 2026-12-23. Retake the App Store screenshots and review recording for the next version.
-- River rules: re-read Dec 11 for Jan 1 (PR open, not yet published). Next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
+- Spotlight card: tried on the iPhone 2026-12-23. Move Directions in Maps to Spot first, then retake the App Store screenshots and review recording for the next version.
+- River rules: next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
 - Water focus for lakes needs lake outlines (NHD or WDFW) before any work starts.
 
 Everything else open lives in `TASKS.md`; run `~/bin/tasks-box.sh` for the
 current counts rather than trusting a number written here.
 
 ## Decision log
+
+### 2026-12-23 (session close)
+- Dropped from Known broken: "screenshots predate the 2026-10-14 design pass". They were retaken on 2026-12-23 (bbe8925). They do not show the named sections.
+- Found by reading, not run: the two WeatherKit device tests in `VerifyBadgeUITests` never page to the weather page, so they likely fail on hardware since the paged card.
+- Seen once in simulator screenshots, cause not checked: a selection preselected at launch showed a wide regional view instead of fitting the lake. A location fix arriving after the fit may override it.
 
 ### 2026-12-23 (spotlight card: named sections, wider)
 - Decided (Daniel): a row of tappable names, Fishing, Spot, Conditions, Rules; arrows still turn every page and the dots count the current section. The card takes the phone's width up to 400 pt. Rules opens on the rules text.
