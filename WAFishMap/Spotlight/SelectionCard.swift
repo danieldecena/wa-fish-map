@@ -16,6 +16,8 @@ struct SelectionCard: View {
     var backTitle: String? = nil
     var onBack: () -> Void = {}
     let onClose: () -> Void
+    /// The card's height on every page, so turning one never moves the arrows.
+    var height: CGFloat? = nil
 
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -47,6 +49,7 @@ struct SelectionCard: View {
                 ScrollView { page(pages[current]) }
                     .scrollIndicatorsFlash(onAppear: true)
             }
+            .frame(maxHeight: .infinity, alignment: .top)
             .id(current)
             .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
             .clipped()
@@ -56,6 +59,7 @@ struct SelectionCard: View {
         .padding(.vertical, 8)
         .frame(width: isLargeText ? nil : Self.width)
         .frame(maxWidth: isLargeText ? .infinity : nil)
+        .frame(height: height)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 24).onEnded { drag in
             guard abs(drag.translation.width) > abs(drag.translation.height) else { return }

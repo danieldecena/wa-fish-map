@@ -33,6 +33,25 @@ final class SheetOrderUITests: XCTestCase {
                       file: file, line: line)
     }
 
+    /// Turning pages must not resize the card: the arrows would move out from
+    /// under the finger.
+    func testTheCardKeepsItsSizeAcrossPages() {
+        let app = launch(detail: "site")
+        let card = element(app, "selectionCard")
+        guard card.waitForExistence(timeout: 120) else {
+            XCTFail("The card never came up. On screen: \(Self.labels(app))")
+            return
+        }
+        let opened = card.frame
+        let next = element(app, "cardNextButton")
+        for page in 2...6 {
+            next.tap()
+            // Past the 0.2 s page turn.
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            XCTAssertEqual(card.frame.height, opened.height, accuracy: 1, "Page \(page) changed the card's height.")
+        }
+    }
+
     func testSiteCardLeadsWithWhatsBiting() {
         assertBitingLeads(detail: "site")
     }

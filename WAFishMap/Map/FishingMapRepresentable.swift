@@ -500,8 +500,8 @@ struct FishingMapRepresentable: UIViewRepresentable {
             // Before first layout there is nothing to fit into; try again later.
             guard mapView.bounds.width > 0 else { return }
             fittedSelection = selection
-            // The card may not be measured yet, so allow its largest size.
-            let card = max(parent.bottomInset, mapView.bounds.height / 3)
+            // The card may not be measured yet, so allow for its usual size.
+            let card = max(parent.bottomInset, mapView.bounds.height * 0.42)
             let insets = UIEdgeInsets(
                 top: mapView.safeAreaInsets.top + 24, left: 24,
                 bottom: mapView.safeAreaInsets.bottom + 24 + card, right: 24)

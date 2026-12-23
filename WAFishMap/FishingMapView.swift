@@ -369,16 +369,16 @@ struct FishingMapView: View {
                         flowsLoaded: model.riverFlowsLoaded,
                         backTitle: backTitle(for: subject),
                         onBack: { focusedPinID = nil },
-                        onClose: { apply(selectionState.afterDismiss()) })
+                        onClose: { apply(selectionState.afterDismiss()) },
+                        // As tall as the longest usual page, the rules text.
+                        // The floor keeps the Apple Weather mark and link in
+                        // view on a small phone, and large text needs most of
+                        // the screen to be readable.
+                        height: textSize.isAccessibilitySize
+                            ? geometry.size.height * 0.75
+                            : max(geometry.size.height * 0.42, 330))
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cardFrame = $0 }
-                    // A quarter to a third of the screen on most pages; the
-                    // rules text needs a little more. The floor keeps the
-                    // Apple Weather mark and link in view on a small phone,
-                    // and large text needs most of the screen to be readable.
-                    .frame(maxHeight: textSize.isAccessibilitySize
-                           ? geometry.size.height * 0.75
-                           : max(geometry.size.height * 0.42, 330), alignment: .bottom)
                     .padding(.horizontal, 8)
                     .id(subject)
                     .transition(.opacity)
