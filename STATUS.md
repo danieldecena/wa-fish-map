@@ -141,6 +141,10 @@ current counts rather than trusting a number written here.
 
 ## Decision log
 
+### 2026-12-23 (version 1.1 submitted to App Review)
+- Decided: submit 1.1 (2) without a WeatherKit screen recording, on Daniel's call. The recording line was removed from the review notes. Release is manual: after approval 1.1 stays unpublished until released in App Store Connect.
+- Not verified: the spotlight card, VoiceOver and the Apple Weather mark have not been tried on a physical iPhone in this build.
+
 ### 2026-12-23 (catch reports re-checked, Dec 19 report)
 - Pass recorded in `docs/research/2026-12-23-river-reports.md`: Lower Columbia coho Slow and Kalama coho Fair (was Good), both from The Guide's Forecast of Dec 19. Cowlitz keeps its Dec 5 Slow until Dec 26. Every other river is gray. Fair is an editorial reading of "a few nice late-run coho".
 - Removed the undated, unsourced Lower Columbia Chinook line: it could never lapse and goes false on Jan 1.
