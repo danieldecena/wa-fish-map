@@ -15,7 +15,7 @@
 - [x] Check Kingston Public Pier's marine area against WDFW's boundary -- Area 10 is right: inside WDFW's Area 10 shape, 2.3 km from Area 9 (2026-12-23)
 - [ ] Update the spotlight mockup canvas to the 2026-12-13 decisions
 - [ ] Water focus for lakes (needs outlines from NHD or WDFW)
-- [ ] Read the river rules on the live map (a re-verify is running)
+- [x] Read the river rules on the live map -- 2026-12-23: live river-rules.js (v64) matches the repo; no WDFW emergency rule for these waters
 - [ ] Puget Sound river reports: repeat the sourcing pass (spec 2026-10-26-puget-river-reports) when new shop or guide reports appear; a river is added only with a report at most 21 days old (Skagit added 2026-10-26 on the Confluence Fly Shop's Oct 10 report; replace it when a fresher one appears). First pass: docs/research/2026-10-26-puget-river-reports.md. Last pass 2026-12-23 (docs/research/2026-12-23-river-reports.md): next, on or about Jan 1, drop or mark release-only the Lower Columbia coho rating.
 - [x] River rules: Skagit and Wind River re-read Nov 14
 - [x] River rules: Skagit after Nov 15, no season listed
