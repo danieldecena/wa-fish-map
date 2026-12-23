@@ -2,6 +2,7 @@ import MapKit
 import SwiftUI
 
 struct FishingMapView: View {
+    @ObserveInjection var redraw
     @State private var model = FishingMapModel()
     @Environment(\.openURL) private var openURL
     @State private var location = LocationProvider()
@@ -735,6 +736,7 @@ struct GlassCard: ViewModifier {
 
 /// Cold-to-hot key shown while the heat overlay is on; mirrors ColorRamp.densityFill's ramp.
 private struct HeatLegend: View {
+    @ObserveInjection var redraw
     var body: some View {
         HStack(spacing: 6) {
             Text("Fewer").font(DS.TypeScale.legend).foregroundStyle(.secondary)

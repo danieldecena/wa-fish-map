@@ -10,6 +10,7 @@ struct SpotlightViewport: Equatable {
 /// The small label beside a pin tapped inside a lit area: what it is and how it
 /// rates. It has no pages; the docked card carries those.
 struct PinTooltip: View {
+    @ObserveInjection var redraw
     static let width: CGFloat = 220
     static let gap: CGFloat = 8
 

@@ -4,6 +4,7 @@ import SwiftUI
 /// time and a pager. Every card ends on Rules and sources, and the shield
 /// button reaches it from any page.
 struct SelectionCard: View {
+    @ObserveInjection var redraw
     static let width: CGFloat = 270
 
     let data: CardData

@@ -8,6 +8,7 @@ import SwiftUI
 /// says how old it is. Depth is deliberately not shown — a buoy's depth says
 /// nothing about where the angler is standing.
 struct BuoyConditionsView: View {
+    @ObserveInjection var redraw
     let coordinate: LonLat
     let isMarine: Bool
     var client: HTTPGet = URLSessionHTTPGet()

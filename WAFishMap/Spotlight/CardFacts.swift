@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Where a launch or pier is and what is there.
 struct AccessFactsView: View {
+    @ObserveInjection var redraw
     var site: AccessSite?
     var pier: FishingPier?
     let isMarine: Bool

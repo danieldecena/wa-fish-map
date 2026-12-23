@@ -13,6 +13,7 @@ import SwiftUI
 /// meaningless across rivers -- the Columbia dwarfs everything -- so there is
 /// no shared scale here and there must not be one.
 struct FlowRangeStrip: View {
+    @ObserveInjection var redraw
     let position: Double
     /// Drawn only as a label; the geometry comes from `position`.
     let discharge: Double

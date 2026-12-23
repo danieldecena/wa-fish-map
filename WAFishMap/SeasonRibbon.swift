@@ -14,6 +14,7 @@ import SwiftUI
 /// it could have. Every card rotates by the same amount, so species stay
 /// comparable to each other on one sheet.
 struct SeasonRibbon: View {
+    @ObserveInjection var redraw
     let season: SpeciesSeason
     let month: Int
     /// Month initials under the cells, for the card, in place of the caption.

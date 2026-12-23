@@ -10,6 +10,7 @@ extension HourWeather: ForecastHour {}
 /// Shown for every site, not just marine ones: wind matters on a lake as much as
 /// in the Sound, and rain matters on a riverbank.
 struct PlanWeatherView: View {
+    @ObserveInjection var redraw
     let coordinate: LonLat
     let planDate: Date
 

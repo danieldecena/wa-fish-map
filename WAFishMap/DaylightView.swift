@@ -7,6 +7,7 @@ import SwiftUI
 /// computed for the Dawn/Midday/Dusk label and then discarded, so this shows
 /// data the app was throwing away rather than fetching anything new.
 struct DaylightView: View {
+    @ObserveInjection var redraw
     let coordinate: LonLat
     let planDate: Date
 
