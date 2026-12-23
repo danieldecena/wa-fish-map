@@ -234,6 +234,10 @@ struct SelectionCard: View {
             }
         case .access:
             AccessFactsView(site: data.site, pier: data.pier, isMarine: data.isMarine)
+            if let name = data.directionsName, let coordinate = data.coordinate {
+                DirectionsButton(name: name, coordinate: coordinate)
+                    .accessibilityIdentifier("directionsButton")
+            }
         case .directions:
             Text("Directions").font(.headline)
             Text(data.site?.directions ?? "").font(.caption).foregroundStyle(DS.Ink.fineprint)
@@ -349,9 +353,5 @@ struct SelectionCard: View {
     @ViewBuilder private var key: some View {
         Text("Colour key").font(.headline)
         RatingLegend()
-        if let name = data.directionsName, let coordinate = data.coordinate {
-            DirectionsButton(name: name, coordinate: coordinate)
-                .accessibilityIdentifier("directionsButton")
-        }
     }
 }

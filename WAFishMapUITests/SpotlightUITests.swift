@@ -89,8 +89,12 @@ final class SpotlightUITests: XCTestCase {
             return
         }
         spot.tap()
+        // A protected-area page, when there is one, comes before the launch facts.
+        if !element(app, "directionsButton").waitForExistence(timeout: 5) {
+            element(app, "cardNextButton").tap()
+        }
         XCTAssertTrue(element(app, "directionsButton").waitForExistence(timeout: 10),
-                      "No Directions on the first Spot page. On screen: \(Self.labels(app))")
+                      "No Directions with the launch facts. On screen: \(Self.labels(app))")
         element(app, "cardSectionRules").tap()
         XCTAssertTrue(element(app, "wdfwLink").waitForExistence(timeout: 10))
         element(app, "cardPreviousButton").tap()
