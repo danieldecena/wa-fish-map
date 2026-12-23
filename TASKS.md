@@ -1,14 +1,14 @@
 ## Tasks
 - [x] Depth shading layer (version 50)
 - [x] Water focus for marine areas (version 49)
-- [ ] [you] Review and merge PR 163 (includes 162)
+- [x] [you] Review and merge PR 163 (includes 162)
 - [ ] [you] Try the spotlight card on your phone
 - [ ] Retake the App Review recording for the card
 - [ ] [you] Decide: show pins in the statewide view now heat is hidden
 - [x] Run the UI test suite on PR 162 (19 run, 16 pass, 3 skipped, 0 fail)
 - [x] Check the new top card in light mode and at large text (fixed)
 - [ ] Check the new top card on iPad (one simulator at a time on this Mac)
-- [ ] Spotlight: build plan Tasks 1-19 (plans/2026-12-13-spotlight-selection)
+- [x] Spotlight: build plan Tasks 1-19 (iPad left out)
 - [ ] Reshoot App Store screenshots (no Heat, no bottom card)
 - [x] Fix sheet title bleed-through (sheets removed)
 - [ ] Check Kingston Public Pier's marine area against WDFW's boundary

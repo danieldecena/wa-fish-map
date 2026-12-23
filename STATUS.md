@@ -2,7 +2,7 @@
 
 ## Confirmed working
 
-- Spotlight selection, on the `spotlight-build` branch (PR 163, not yet merged):
+- Spotlight selection (PR 163):
   tapping an area, river, lake or pin dims the rest of the map, fits the camera
   and opens a docked paged card that replaces the detail sheets. Unit and screen
   tests pass on the iPhone Air simulator (2026-12-22).
@@ -132,7 +132,7 @@
 
 ## Next Up
 
-- Spotlight card: review and merge PR 163, then retake the App Store screenshots and review recording.
+- Spotlight card: try it on a real phone, then retake the App Store screenshots and review recording.
 - River rules: re-read Dec 11 for Jan 1 (PR open, not yet published). Next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
 - Water focus for lakes needs lake outlines (NHD or WDFW) before any work starts.
 
