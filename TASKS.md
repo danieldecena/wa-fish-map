@@ -5,7 +5,7 @@
 - [ ] [you] Try the spotlight card on your phone
 - [ ] Retake the App Review recording for the card
 - [x] [you] Decide: show pins in the statewide view now heat is hidden -- yes, 2026-12-23
-- [ ] Check the statewide pins on the simulator, then open the pull request
+- [x] Check the statewide pins on the simulator, then open the pull request
 - [x] Run the UI test suite on PR 162 (19 run, 16 pass, 3 skipped, 0 fail)
 - [x] Check the new top card in light mode and at large text (fixed)
 - [x] Check the new top card on iPad (one simulator at a time on this Mac) -- dropped, no iPad
