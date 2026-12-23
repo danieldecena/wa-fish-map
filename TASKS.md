@@ -7,9 +7,9 @@
 - [ ] [you] Decide: show pins in the statewide view now heat is hidden
 - [x] Run the UI test suite on PR 162 (19 run, 16 pass, 3 skipped, 0 fail)
 - [x] Check the new top card in light mode and at large text (fixed)
-- [ ] Check the new top card on iPad (one simulator at a time on this Mac)
+- [x] Check the new top card on iPad (one simulator at a time on this Mac) -- dropped, no iPad
 - [x] Spotlight: build plan Tasks 1-19 (iPad left out)
-- [ ] Reshoot App Store screenshots (no Heat, no bottom card)
+- [x] Reshoot App Store screenshots (no Heat, no bottom card) -- 8c9e8ce
 - [x] Fix sheet title bleed-through (sheets removed)
 - [ ] Check Kingston Public Pier's marine area against WDFW's boundary
 - [ ] Update the spotlight mockup canvas to the 2026-12-13 decisions
@@ -20,7 +20,7 @@
 - [x] River rules: Skagit after Nov 15, no season listed
 - [x] River rules: re-read Columbia, Drano, Kalama (lapsed) Nov 17
 - [x] River rules: re-read every report river before Dec 31 (Dec 11, for Jan 1)
-- [ ] [you] Merge the Dec 11 river rules PR and say when to publish river-rules.js
+- [x] [you] Merge the Dec 11 river rules PR and say when to publish river-rules.js -- PR 158, map v62
 - [ ] River rules: re-read before Mar 15, 2027 (Wind and Drano winter rows end); add the Apr 1 rules
 
 #### Design critique 2026-10-26
