@@ -141,7 +141,7 @@
 
 ## Next Up
 
-- Spotlight card: the build with named sections is on the iPhone and needs trying (taps, Apple Weather, outdoor legibility), then retake the App Store screenshots and review recording.
+- Spotlight card: tried on the iPhone 2026-12-23. Retake the App Store screenshots and review recording for the next version.
 - River rules: re-read Dec 11 for Jan 1 (PR open, not yet published). Next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
 - Water focus for lakes needs lake outlines (NHD or WDFW) before any work starts.
 
@@ -153,7 +153,7 @@ current counts rather than trusting a number written here.
 ### 2026-12-23 (spotlight card: named sections, wider)
 - Decided (Daniel): a row of tappable names, Fishing, Spot, Conditions, Rules; arrows still turn every page and the dots count the current section. The card takes the phone's width up to 400 pt. Rules opens on the rules text.
 - The row pushed the Apple Weather mark out of view at extra-extra-extra-large text, so above the default size the card is 44 pt taller.
-- Checks: full test plan passed on the iPhone Air simulator; every page screenshotted with stand-in weather. Not checked: the real mark on the phone, and the smallest phone.
+- Checks: full test plan passed on the iPhone Air simulator; every page screenshotted with stand-in weather. Daniel then checked the card on the iPhone, taken to mean the Apple Weather mark showed. Not checked: the smallest phone.
 - Gotcha: the auto-commit Stop hook saved a temporary stand-in edit while a background run held it (8499980, removed in 551b8ec). Make temporary edits in a throwaway worktree.
 - The 1.1 build in App Review does not have this change.
 
