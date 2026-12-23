@@ -12,6 +12,9 @@ enum MarkerMetrics {
     static let pin: CGFloat = 0.8
     static let cluster: CGFloat = 0.95
 
+    /// What a marker outside the open selection fades to: faint, still tappable.
+    static func spotlightAlpha(lit: Bool) -> CGFloat { lit ? 1 : 0.33 }
+
     /// Apple's minimum, in points on screen.
     static let minimumTapTarget: CGFloat = 44
 
@@ -109,7 +112,7 @@ final class SiteMarkerView: MKMarkerAnnotationView {
         Self.applyClosureBadge(self, closurePlausible: site.closurePlausible)
         glyphImage = UIImage(systemName: Self.symbol(for: site.kind))
         // Faded gray: still tappable, so the details stay one tap away.
-        alpha = site.isClosed ? 0.55 : 1
+        alpha = Self.restingAlpha(site)
         // MapKit hands assistive tech one element per marker, reading
         // "<annotation title>, <this label>", and drops the value. With the
         // name here and the summary in the value, a pin read as its name twice
@@ -117,6 +120,11 @@ final class SiteMarkerView: MKMarkerAnnotationView {
         isAccessibilityElement = true
         accessibilityLabel = site.spokenSummary
         accessibilityTraits = .button
+    }
+
+    /// A pin's strength with nothing selected.
+    static func restingAlpha(_ site: SiteAnnotation) -> CGFloat {
+        site.isClosed ? 0.55 : 1
     }
 
     /// The balloon always carries the rating at full strength.

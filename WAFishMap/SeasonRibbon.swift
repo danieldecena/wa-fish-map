@@ -16,6 +16,8 @@ import SwiftUI
 struct SeasonRibbon: View {
     let season: SpeciesSeason
     let month: Int
+    /// Month initials under the cells, for the card, in place of the caption.
+    var showsInitials = false
 
     var body: some View {
         let cells = Self.cells(for: season, current: month)
@@ -47,8 +49,17 @@ struct SeasonRibbon: View {
                     }
                 }
             }
-            Text(Self.caption(cells))
+            if showsInitials {
+                HStack(spacing: 2) {
+                    ForEach(cells, id: \.month) { cell in
+                        Text(Self.initials[cell.month - 1]).frame(maxWidth: .infinity)
+                    }
+                }
                 .font(.caption2).foregroundStyle(.secondary)
+            } else {
+                Text(Self.caption(cells))
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Season for \(season.species)")

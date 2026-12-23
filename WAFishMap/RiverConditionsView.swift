@@ -1,63 +1,20 @@
 import SwiftUI
 
-/// What a tapped river can say for itself. Everything here is an observation
-/// with a timestamp or a curated note — never a claim that the river is open,
-/// which is what `GuidanceFooter` routes to WDFW for.
-struct RiverDetailSheet: View {
+/// A river's live flow and temperature against its own history. Observations
+/// with timestamps, never a claim that the river is open.
+struct RiverConditionsView: View {
     let river: River
     let stats: RiverFlowStats?
     let flow: RiverFlow?
     /// False when the USGS fetch failed, so a missing reading is not blamed on
     /// the gauge.
     var flowsLoaded = true
-    let guide: FisheryGuide?
     let planDate: Date
 
     private var month: Int { PlanClock.month(for: planDate) }
     private var day: Int { PlanClock.day(for: planDate) }
 
-    private var rating: FishingRating? {
-        guard let stats, let discharge = flow?.discharge else { return nil }
-        return stats.rating(discharge: discharge, month: month, day: day)
-    }
-
-    /// Rows curated for this exact waterbody. Most rivers have none — the tier
-    /// holds one row today — and none is the honest answer, not a gap to fill.
-    private var waterbodySpecies: [SpeciesSeason] {
-        river.resolvesWaterbody ? guide?.freshwater?.byWaterbody?[river.name] ?? [] : []
-    }
-
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    header
-                    conditionsSection
-                    if !waterbodySpecies.isEmpty { notesSection }
-                    GuidanceFooter(guide: guide)
-                }
-                .padding()
-            }
-            .navigationTitle(river.name)
-            .navigationBarTitleDisplayMode(.inline)
-            // Same as the site and pier sheets: an opaque bar, so scrolled
-            // content passes under the title instead of through it.
-            .toolbarBackground(.visible, for: .navigationBar)
-        }
-        .accessibilityIdentifier("riverDetailSheet")
-    }
-
-    private var header: some View {
-        HStack {
-            RatingBadge(rating: rating)
-            Spacer()
-            Text("\(river.lengthKm, specifier: "%.0f") km in Washington")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    @ViewBuilder private var conditionsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("\(river.kind.rawValue.capitalized) conditions").font(.headline)
 
@@ -115,27 +72,6 @@ struct RiverDetailSheet: View {
                 if let stats {
                     Text("USGS gauge \(stats.gaugeName.capitalized)")
                         .font(.caption2).foregroundStyle(DS.Ink.fineprint)
-                }
-            }
-        }
-    }
-
-    private var notesSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("What's biting").font(.headline)
-            ForEach(waterbodySpecies, id: \.species) { species in
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack {
-                        RatingBadge(rating: species.rating(inMonth: month))
-                        Text(species.species).font(.subheadline.weight(.semibold))
-                    }
-                    if species.riskMonths.contains(month) {
-                        Label("Season varies — verify", systemImage: "exclamationmark.triangle")
-                            .font(.caption2).foregroundStyle(.secondary)
-                    }
-                    if let note = species.note {
-                        Text(note).font(.caption).foregroundStyle(.secondary)
-                    }
                 }
             }
         }

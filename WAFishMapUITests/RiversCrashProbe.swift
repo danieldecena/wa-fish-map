@@ -23,6 +23,10 @@ final class RiversCrashProbe: XCTestCase {
             if button.waitForExistence(timeout: 3) { button.tap(); break }
         }
 
+        // The launch opens a card, which takes the top bar off the screen.
+        let close = app.descendants(matching: .any).matching(identifier: "closeCardButton").firstMatch
+        if close.waitForExistence(timeout: 60) { close.tap() }
+
         let rivers = app.descendants(matching: .any).matching(identifier: "riversToggle").firstMatch
         XCTAssertTrue(rivers.waitForExistence(timeout: 60),
                       "no Rivers control on screen: \(app.switches.allElementsBoundByIndex.map(\.label))")
@@ -59,7 +63,7 @@ final class RiversCrashProbe: XCTestCase {
         // The tap landing is not the same as the layer drawing. A river is only
         // selectable once its overlays exist, so opening one is the proof that
         // Rivers actually came on rather than the tap missing again.
-        let sheet = app.descendants(matching: .any).matching(identifier: "riverDetailSheet").firstMatch
+        let sheet = app.descendants(matching: .any).matching(identifier: "selectionCard").firstMatch
         var opened = false
         for spot in [CGVector(dx: 0.5, dy: 0.45), CGVector(dx: 0.45, dy: 0.55),
                      CGVector(dx: 0.55, dy: 0.5), CGVector(dx: 0.5, dy: 0.6)] {

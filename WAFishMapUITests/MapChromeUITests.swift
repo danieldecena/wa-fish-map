@@ -20,18 +20,36 @@ final class MapChromeUITests: XCTestCase {
         app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | ")
     }
 
-    /// `-uiTesting` opens the site sheet on launch, and on a phone it covers
-    /// the bottom chrome. Same dismissal as `GuidanceOnEverySheetUITests`.
+    /// `-uiTesting` opens a card on launch, which takes the map's controls off
+    /// the screen until it closes.
     private func dismissSheet(_ app: XCUIApplication) {
-        let sheet = element(app, "siteDetailSheet")
-        if sheet.waitForExistence(timeout: 120) {
-            sheet.swipeDown(velocity: .fast)
-            _ = sheet.waitForNonExistence(timeout: 10)
+        let close = element(app, "closeCardButton")
+        if close.waitForExistence(timeout: 120) {
+            close.tap()
+            _ = close.waitForNonExistence(timeout: 10)
+        }
+    }
+
+    func testAnOpenCardTakesTheMapsControlsOffTheScreen() {
+        let app = launch()
+        let close = element(app, "closeCardButton")
+        guard close.waitForExistence(timeout: 120) else {
+            XCTFail("The card never came up. On screen: \(Self.labels(app))")
+            return
+        }
+        let controls = ["recenterButton", "guidanceInfoButton"].map { ($0, element(app, $0)) }
+        for (id, control) in controls {
+            XCTAssertFalse(control.exists, "\(id) is on screen with a card open.")
+        }
+        close.tap()
+        for (id, control) in controls {
+            XCTAssertTrue(control.waitForExistence(timeout: 10), "\(id) did not come back.")
         }
     }
 
     func testRecenterButtonIsAtLeastFortyFourPoints() {
         let app = launch()
+        dismissSheet(app)
         let button = element(app, "recenterButton")
         guard button.waitForExistence(timeout: 120) else {
             XCTFail("recenterButton never appeared. On screen: \(Self.labels(app))")
@@ -80,7 +98,18 @@ final class MapChromeUITests: XCTestCase {
         assertReportsState("riversToggle")
     }
 
-    func testHeatToggleReportsItsState() {
-        assertReportsState("heatToggle")
+    /// Heat is hidden app-wide by `MapLayers.heatEnabled`. The Rivers control is
+    /// the control: it must be found where Heat would sit, or a query that
+    /// matches nothing would pass this.
+    func testHeatToggleIsAbsentWhileHeatIsHidden() {
+        let app = launch()
+        dismissSheet(app)
+        XCTAssertTrue(element(app, "riversToggle").waitForExistence(timeout: 30),
+                      "riversToggle never appeared. On screen: \(Self.labels(app))")
+        XCTAssertFalse(element(app, "heatToggle").exists, "Heat is hidden but heatToggle is on screen.")
+    }
+
+    func testHeatToggleReportsItsState() throws {
+        throw XCTSkip("Heat is hidden by MapLayers.heatEnabled; run this when the switch is turned on.")
     }
 }

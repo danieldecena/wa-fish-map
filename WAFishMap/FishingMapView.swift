@@ -11,9 +11,24 @@ struct FishingMapView: View {
     @State private var selectedSpecies: String?
     @State private var showHeat = false
     @State private var showRivers = false
-    /// The tapped river, by name. Overlays are not selectable the way
-    /// annotations are, so the coordinator sets this from an explicit hit test.
-    @State private var selectedRiverID: River.ID?
+    /// The one open spotlight selection: an area, a river, a lake or a pin.
+    @State private var selection: SpotlightSelection?
+    /// The pin tapped inside a lit area, river or lake. The selection stays open
+    /// and its card switches to this site.
+    @State private var focusedPinID: String?
+    /// What `selection` lights. Held rather than derived: resolving walks every
+    /// site, and the body re-runs on each camera move.
+    @State private var spotlight: SpotlightState?
+    /// The map's scale at the current zoom, nil until it first reports. It sizes
+    /// a pin's clear circle, so only a pin selection reads it.
+    @State private var metersPerPoint: Double?
+    /// The docked card's measured height, which the map keeps clear.
+    @State private var cardHeight: CGFloat = 0
+    /// The card's frame on screen, which the pin's label must stay off.
+    @State private var cardFrame: CGRect = .zero
+    @State private var viewport: SpotlightViewport?
+    @State private var tooltipHeight: CGFloat = 60
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var showDisclaimer = false
     @State private var heatZones: [HeatZone] = []
     /// Camera altitude in meters; starts far out so area labels stay hidden until the
@@ -101,56 +116,43 @@ struct FishingMapView: View {
             showHeat: heatVisible,
             showAreaLabels: cameraDistance < Self.areaLabelMaxDistance,
             pointsOfInterest: landmarkCategories,
-            selectedID: $model.selectedSiteID,
-            selectedRiverID: $selectedRiverID,
+            selectedID: mapPinBinding,
             cameraDistance: $cameraDistance,
             cameraCenter: $cameraCenter,
             userMovedCamera: $userMovedCamera,
             focusRegion: $focusRegion,
             recenterRequested: $recenterRequested,
-            locationFix: location.fix
+            locationFix: location.fix,
+            spotlight: spotlight,
+            onMetersPerPoint: { metersPerPoint = $0 },
+            bottomInset: selection == nil ? 0 : cardHeight + 16,
+            onTapLit: { focusedPinID = nil },
+            onViewport: { viewport = $0 },
+            onSelect: { apply(selectionState.afterSelect($0)) },
+            onDismissSelection: { apply(selectionState.afterDismiss()) }
         )
+        // Before ignoring the safe area, so it shares the map's coordinates.
+        .overlay { tooltipOverlay }
         .ignoresSafeArea()
         // Custom rather than `showsUserTrackingButton` (iOS 17+): that control
         // cycles follow/heading tracking modes, and this one is a single tap to a
         // fixed zoom that also marks the camera as user-claimed. The compass is
         // native (`showsCompass`).
-        .overlay(alignment: .topTrailing) { recenterButton }
-        .safeAreaInset(edge: .top) { dateControl }
-        .safeAreaInset(edge: .bottom) { statusBar }
-        .modifier(AdaptiveDetail(item: selectedSiteBinding) { site in
-            SiteDetailSheet(
-                site: site,
-                fishery: model.fishery(for: site),
-                isMarine: model.isMarine(site),
-                guide: model.guide,
-                planDate: planDate,
-                protectedAreaCheck: model.protectedAreaCheck(for: site),
-                species: selectedSpecies,
-                lake: model.lake(for: site)
-            )
-        })
-        .modifier(AdaptiveDetail(item: selectedRiverBinding) { river in
-            RiverDetailSheet(
-                river: river,
-                stats: model.stats(for: river),
-                flow: model.flow(for: river),
-                flowsLoaded: model.riverFlowsLoaded,
-                guide: model.guide,
-                planDate: planDate
-            )
-        })
-        .modifier(AdaptiveDetail(item: selectedPierBinding) { pier in
-            PierDetailSheet(
-                pier: pier,
-                fishery: model.fishery(for: pier),
-                isMarine: model.isMarine(pier),
-                guide: model.guide,
-                planDate: planDate,
-                protectedAreaCheck: model.protectedAreaCheck(for: pier),
-                species: selectedSpecies
-            )
-        })
+        // The card replaces the map's controls while a selection is open.
+        .overlay(alignment: .topTrailing) {
+            if selection == nil { recenterButton }
+        }
+        .safeAreaInset(edge: .top) {
+            if selection == nil {
+                VStack(alignment: .leading, spacing: 4) {
+                    dateControl
+                    notices
+                }
+            }
+        }
+        .overlay { cardOverlay }
+        .animation(.easeInOut(duration: 0.2), value: selection != nil)
+        .sensoryFeedback(.selection, trigger: selection) { _, new in new != nil }
         .overlay {
             // Total load failure (no live data, no bundled sample): the kit's
             // empty-state pattern instead of a bare caption in the status bar.
@@ -189,7 +191,9 @@ struct FishingMapView: View {
             // Before `load`: it publishes the guide ahead of its network awaits.
             model.setPlanYear(currentYear)
             await model.load()
-            if let river = model.initialRiverID { selectedRiverID = river }
+            if let initial = model.initialSelection {
+                apply(SpotlightSelectionState(selection: initial.selection, focusedPinID: initial.focusedPinID))
+            }
             recomputeHeatZones()
         }
         .onChange(of: heatVisible) { recomputeHeatZones() }
@@ -200,6 +204,14 @@ struct FishingMapView: View {
             recomputeHeatZones()
         }
         .onChange(of: selectedSpecies) { recomputeHeatZones() }
+        .onChange(of: selection) {
+            refreshSpotlight()
+            announceSelection()
+        }
+        .onChange(of: metersPerPoint) {
+            if case .pin? = selection { refreshSpotlight() }
+        }
+        .onChange(of: spotlightInputs) { refreshSpotlight() }
         .onChange(of: location.fix?.latitude) { recenterOnFixIfAppropriate() }
     }
 
@@ -311,29 +323,118 @@ struct FishingMapView: View {
         .padding(.top, 2)
     }
 
-    /// `River` is already `Identifiable` by name, so the sheet binds to the
-    /// river itself rather than to a wrapper around the name.
-    private var selectedRiverBinding: Binding<River?> {
+    // MARK: Selection
+
+    private var selectionState: SpotlightSelectionState {
+        SpotlightSelectionState(selection: selection, focusedPinID: focusedPinID)
+    }
+
+    private func apply(_ state: SpotlightSelectionState) {
+        selection = state.selection
+        focusedPinID = state.focusedPinID
+    }
+
+    /// MapKit's own selection of a pin, in and out. Only a selection writes; see
+    /// `afterMapKitPin` for why a deselect does not.
+    private var mapPinBinding: Binding<String?> {
         Binding(
-            get: { model.rivers.first { $0.id == selectedRiverID } },
-            set: { selectedRiverID = $0?.id }
+            get: { selectionState.mapPinID },
+            set: { id in
+                guard id != selectionState.mapPinID else { return }
+                apply(selectionState.afterMapKitPin(id, spotlight: spotlight))
+            }
         )
     }
 
-    private var selectedSiteBinding: Binding<AccessSite?> {
-        Binding(
-            get: { model.selectedSite },
-            set: { model.selectedSiteID = $0?.id }
-        )
+    /// What `spotlight` depends on besides the selection: the data being lit.
+    private var spotlightInputs: [Int] {
+        [model.marineAreas.count, model.rivers.count, model.lakes.count,
+         model.accessSites.count, model.piers.count, model.siteLake.count]
     }
 
-    /// Piers share the map's single selection; resolve it back to a pier when the
-    /// selected id is a pier's.
-    private var selectedPierBinding: Binding<FishingPier?> {
-        Binding(
-            get: { model.piers.first { $0.id == model.selectedSiteID } },
-            set: { model.selectedSiteID = $0?.id }
-        )
+    private func refreshSpotlight() {
+        spotlight = selection.flatMap { model.spotlight(for: $0, metersPerPoint: metersPerPoint) }
+    }
+
+    private func announceSelection() {
+        guard let selection, let spotlight,
+              let data = CardData.make(.selection(selection), members: spotlight.memberIDs, model: model,
+                                       planDate: planDate, filter: selectedSpecies) else { return }
+        UIAccessibility.post(notification: .announcement, argument: SpotlightAnnouncement.text(
+            name: data.title, selection: selection, sites: spotlight.memberIDs.count))
+    }
+
+    // MARK: Card
+
+    @ViewBuilder private var cardOverlay: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .bottom) {
+                if let subject = CardSubject.of(selection: selection, focusedPinID: focusedPinID),
+                   let data = CardData.make(subject, members: spotlight?.memberIDs ?? [], model: model,
+                                            planDate: planDate, filter: selectedSpecies) {
+                    SelectionCard(
+                        data: data, guide: model.guide, planDate: planDate,
+                        stats: data.river.flatMap { model.stats(for: $0) },
+                        flow: data.river.flatMap { model.flow(for: $0) },
+                        flowsLoaded: model.riverFlowsLoaded,
+                        backTitle: backTitle(for: subject),
+                        onBack: { focusedPinID = nil },
+                        onClose: { apply(selectionState.afterDismiss()) },
+                        // As tall as the longest usual page, the rules text.
+                        // The floor keeps the Apple Weather mark and link in
+                        // view on a small phone, and large text needs most of
+                        // the screen to be readable.
+                        height: textSize.isAccessibilitySize
+                            ? geometry.size.height * 0.75
+                            : max(geometry.size.height * 0.42, 330))
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cardFrame = $0 }
+                    .padding(.horizontal, 8)
+                    .id(subject)
+                    .transition(.opacity)
+                    .padding(.bottom, 8)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        }
+    }
+
+    @ViewBuilder private var tooltipOverlay: some View {
+        GeometryReader { geometry in
+            // At accessibility sizes the label is as big as the card, which
+            // already names the spot.
+            if !textSize.isAccessibilitySize,
+               case .site? = CardSubject.of(selection: selection, focusedPinID: focusedPinID),
+               let id = focusedPinID, let viewport,
+               let pin = siteAnnotations.first(where: { $0.id == id }) {
+                let origin = geometry.frame(in: .global).origin
+                let placement = TooltipPlacer.place(
+                    pin: viewport.pin, obstacles: viewport.obstacles,
+                    dockedCard: cardFrame.offsetBy(dx: -origin.x, dy: -origin.y),
+                    screen: CGRect(x: geometry.safeAreaInsets.leading, y: geometry.safeAreaInsets.top,
+                                   width: geometry.size.width - geometry.safeAreaInsets.leading
+                                       - geometry.safeAreaInsets.trailing,
+                                   height: geometry.size.height - geometry.safeAreaInsets.top
+                                       - geometry.safeAreaInsets.bottom),
+                    tooltipSize: CGSize(width: PinTooltip.width, height: tooltipHeight),
+                    gap: PinTooltip.gap)
+                PinTooltip(name: pin.title ?? "", kind: pin.kind.spokenName, rating: pin.rating,
+                           isClosed: pin.isClosed, side: placement.side, pointerX: placement.pointerX)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tooltipHeight = $0 }
+                    .offset(x: placement.frame.minX, y: placement.frame.minY)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    private func backTitle(for subject: CardSubject) -> String? {
+        guard case .site(_, let parent) = subject else { return nil }
+        switch parent {
+        case .area(let id): return "Marine Area \(id)"
+        case .river(let id): return model.rivers.first { $0.id == id }?.name
+        case .lake(let id): return model.lakes.first { $0.id == id }?.name
+        case .pin: return nil
+        }
     }
 
     private func rating(for site: AccessSite) -> FishingRating? {
@@ -352,22 +453,48 @@ struct FishingMapView: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
                 planPicker
-                speciesMenu
+                speciesMenu()
+                riversToggle
+                if MapLayers.heatEnabled { heatToggle }
                 Spacer(minLength: 4)
                 timeOfDayHint
                 nowButton
+                infoButton
             }
+            // A phone keeps one row by going to icons. It gives up the light
+            // hint (also in the info popover), then the chip's time, before
+            // taking a second row.
+            compactRow(showsHint: true, shortDate: false)
+            compactRow(showsHint: false, shortDate: false)
+            compactRow(showsHint: false, shortDate: true)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 10) {
                     planPicker
                     Spacer(minLength: 4)
                     nowButton
+                    infoButton
                 }
                 HStack(spacing: 10) {
-                    speciesMenu
+                    speciesMenu()
+                    riversToggle
+                    if MapLayers.heatEnabled { heatToggle }
                     Spacer(minLength: 4)
                     timeOfDayHint
                 }
+            }
+            // At accessibility text sizes two rows run off both edges, so
+            // each wide control takes a row of its own.
+            VStack(alignment: .leading, spacing: 6) {
+                planPicker
+                HStack(spacing: 10) {
+                    nowButton
+                    infoButton
+                    Spacer(minLength: 4)
+                    timeOfDayHint
+                }
+                speciesMenu()
+                riversToggle
+                if MapLayers.heatEnabled { heatToggle }
             }
         }
         .font(DS.TypeScale.legend)
@@ -377,6 +504,25 @@ struct FishingMapView: View {
         .frame(maxWidth: sizeClass == .regular ? 560 : .infinity, alignment: .leading)
         .modifier(GlassCard())
         .padding(sizeClass == .regular ? 12 : 8)
+    }
+
+    private func compactRow(showsHint: Bool, shortDate: Bool) -> some View {
+        HStack(spacing: 8) {
+            planChip(shortDate: shortDate)
+            nowButton
+            // A chosen species stays named, cut short if need be: an icon alone
+            // would hide what the map is filtered to.
+            if selectedSpecies == nil {
+                speciesMenu().labelStyle(.iconOnly)
+            } else {
+                speciesMenu(maxWidth: 120)
+            }
+            riversToggle.labelStyle(.iconOnly)
+            if MapLayers.heatEnabled { heatToggle.labelStyle(.iconOnly) }
+            Spacer(minLength: 0)
+            if showsHint { timeOfDayHint.labelStyle(.iconOnly) }
+            infoButton
+        }
     }
 
     /// One button that says when, and opens the picker when asked.
@@ -390,8 +536,12 @@ struct FishingMapView: View {
     /// copies of the same sun/moon glyph in one bar was the header spending
     /// width to say the same thing twice.
     private var planPicker: some View {
+        planChip(shortDate: false)
+    }
+
+    private func planChip(shortDate: Bool) -> some View {
         Button { showPlanPicker.toggle() } label: {
-            Label(Self.planLabel(planDate), systemImage: "calendar")
+            Label(shortDate ? Self.planDayLabel(planDate) : Self.planLabel(planDate), systemImage: "calendar")
                 .font(DS.TypeScale.control)
                 .lineLimit(1)
         }
@@ -413,6 +563,10 @@ struct FishingMapView: View {
 
     /// "Sep 20, 2:33 AM" -- short enough for a chip, and it must carry both
     /// halves, since the two pills it replaces each carried one.
+    static func planDayLabel(_ date: Date, calendar: Calendar = .pacific) -> String {
+        String(planLabel(date, calendar: calendar).prefix { $0 != "," })
+    }
+
     static func planLabel(_ date: Date, calendar: Calendar = .pacific) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -432,7 +586,6 @@ struct FishingMapView: View {
         Label(timeOfDay.label, systemImage: timeOfDay.symbol)
             .font(DS.TypeScale.control)
             .foregroundStyle(timeOfDay.isPrimeLight ? .green : .secondary)
-            .labelStyle(.titleAndIcon)
             .fixedSize()
             .accessibilityLabel("\(timeOfDay.label). \(timeOfDay.lightHint)")
     }
@@ -444,7 +597,7 @@ struct FishingMapView: View {
             .fixedSize()
     }
 
-    private var speciesMenu: some View {
+    private func speciesMenu(maxWidth: CGFloat? = nil) -> some View {
         Menu {
             Button("All species") { selectedSpecies = nil }
             Divider()
@@ -456,7 +609,8 @@ struct FishingMapView: View {
                 .font(DS.TypeScale.control)
                 .lineLimit(1)
         }
-        .fixedSize()
+        .fixedSize(horizontal: maxWidth == nil, vertical: true)
+        .frame(maxWidth: maxWidth)
         // Same pill as the date and Now: a bare-text menu between two pills
         // read as a different kind of thing, and in dark it was the faintest
         // text on the bar.
@@ -465,9 +619,71 @@ struct FishingMapView: View {
         .controlSize(.small)
     }
 
-    private var statusBar: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
+    /// Toggle, not button: the on-state is a fill, and assistive tech can read
+    /// whether the layer is showing.
+    private var riversToggle: some View {
+        Toggle(isOn: $showRivers) {
+            Label("Rivers", systemImage: "water.waves")
+                .font(DS.TypeScale.control)
+        }
+        .toggleStyle(LayerToggleStyle(onFill: DS.Chrome.riversOn))
+        .fixedSize()
+        .accessibilityIdentifier("riversToggle")
+    }
+
+    private var heatToggle: some View {
+        Toggle(isOn: $showHeat) {
+            Label("Heat", systemImage: showHeat ? "flame.fill" : "flame")
+                .font(DS.TypeScale.control)
+        }
+        // The overlay's violet family: orange is the Good rating.
+        .toggleStyle(LayerToggleStyle(onFill: DS.Chrome.heatOn))
+        .fixedSize()
+        .accessibilityIdentifier("heatToggle")
+    }
+
+    private var infoButton: some View {
+        Button { showDisclaimer.toggle() } label: {
+            Image(systemName: "info.circle")
+                .font(.body)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("About this guidance")
+        .accessibilityHint("Opens guidance disclaimer and WDFW link")
+        .accessibilityIdentifier("guidanceInfoButton")
+        .popover(isPresented: $showDisclaimer, arrowEdge: .top) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Tap a launch for what's biting. Guidance only — verify seasons in the Fish Washington app.")
+                    .font(.caption)
+                // Was a permanent line in the header. It belongs where
+                // someone has asked for an explanation.
+                Label(timeOfDay.lightHint, systemImage: timeOfDay.symbol)
+                    .font(.caption)
+                    .foregroundStyle(timeOfDay.isPrimeLight ? .green : .secondary)
+                Text("Not for navigation or safety decisions.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let urlString = model.guide?.wdfwURL, let url = URL(string: urlString) {
+                    Link(destination: url) {
+                        Label("Verify seasons & limits at WDFW", systemImage: "exclamationmark.shield")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .accessibilityIdentifier("wdfwLink")
+                }
+            }
+            .padding()
+            .frame(maxWidth: 280)
+            .presentationCompactAdaptation(.popover)
+        }
+    }
+
+    /// Under the top card, and only when there is something to say: the load
+    /// is still running, the data is not the full live set, or location is off.
+    @ViewBuilder private var notices: some View {
+        if model.showsStatusLine {
+            HStack(spacing: 6) {
                 if model.isLoading {
                     ProgressView()
                         .controlSize(.mini)
@@ -475,90 +691,50 @@ struct FishingMapView: View {
                 Text(model.statusMessage)
                     .font(DS.TypeScale.legend)
                     .foregroundStyle(.secondary)
-                Spacer()
-                // Toggles, not buttons: the on-state is a fill, and assistive
-                // tech can read whether the layer is showing.
-                Toggle(isOn: $showRivers) {
-                    Label("Rivers", systemImage: "water.waves")
-                        .font(DS.TypeScale.control)
-                }
-                .toggleStyle(LayerToggleStyle(onFill: DS.Chrome.riversOn))
-                .accessibilityIdentifier("riversToggle")
-                Toggle(isOn: $showHeat) {
-                    Label("Heat", systemImage: showHeat ? "flame.fill" : "flame")
-                        .font(DS.TypeScale.control)
-                }
-                // The overlay's violet family: orange is the Good rating.
-                .toggleStyle(LayerToggleStyle(onFill: DS.Chrome.heatOn))
-                .accessibilityIdentifier("heatToggle")
-                Button { showDisclaimer.toggle() } label: {
-                    Image(systemName: "info.circle")
-                        .font(.body)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel("About this guidance")
-                .accessibilityHint("Opens guidance disclaimer and WDFW link")
-                .accessibilityIdentifier("guidanceInfoButton")
-                .popover(isPresented: $showDisclaimer, arrowEdge: .bottom) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Tap a launch for what's biting. Guidance only — verify seasons in the Fish Washington app.")
-                            .font(.caption)
-                        // Was a permanent line in the header. It belongs where
-                        // someone has asked for an explanation.
-                        Label(timeOfDay.lightHint, systemImage: timeOfDay.symbol)
-                            .font(.caption)
-                            .foregroundStyle(timeOfDay.isPrimeLight ? .green : .secondary)
-                        Text("Not for navigation or safety decisions.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        if let urlString = model.guide?.wdfwURL, let url = URL(string: urlString) {
-                            Link(destination: url) {
-                                Label("Verify seasons & limits at WDFW", systemImage: "exclamationmark.shield")
-                                    .font(.caption.weight(.semibold))
-                            }
-                            .accessibilityIdentifier("wdfwLink")
-                        }
-                    }
-                    .padding()
-                    .frame(maxWidth: 280)
-                    .presentationCompactAdaptation(.popover)
-                }
             }
-            if location.isDenied {
-                Button {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        openURL(url)
-                    }
-                } label: {
-                    Label("Location is off — turn it on in Settings", systemImage: "location.slash")
-                        .font(DS.TypeScale.legend)
-                }
-                .buttonStyle(.borderless)
-            }
-            // Follows what is actually drawn, not the toggle: zoomed out the
-            // overlay is forced on, and a rating legend over a heat map lies.
-            if heatVisible {
-                HeatLegend()
-            } else {
-                RatingLegend()
-            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .background(.regularMaterial, in: Capsule())
+            .padding(.horizontal, sizeClass == .regular ? 12 : 8)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 10)
-        .frame(maxWidth: sizeClass == .regular ? 460 : .infinity, alignment: .leading)
-        .modifier(GlassCard())
-        .padding(sizeClass == .regular ? 12 : 8)
+        // Follows what is drawn, not the toggle: a rating legend over a heat
+        // map lies. Never true while `MapLayers.heatEnabled` is off.
+        if heatVisible {
+            HeatLegend()
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+                .background(.regularMaterial, in: Capsule())
+                .padding(.horizontal, sizeClass == .regular ? 12 : 8)
+        }
+        if location.isDenied {
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
+            } label: {
+                Label("Location is off — turn it on in Settings", systemImage: "location.slash")
+                    .font(DS.TypeScale.legend)
+            }
+            .buttonStyle(.borderless)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .background(.regularMaterial, in: Capsule())
+            .padding(.horizontal, sizeClass == .regular ? 12 : 8)
+        }
     }
 }
 
 /// Floating chrome card: Liquid Glass where available, material fallback earlier.
 /// Rounded on both size classes so the bars float over the map instead of
 /// spanning edge-to-edge on iPhone.
-private struct GlassCard: ViewModifier {
+struct GlassCard: ViewModifier {
+    @Environment(\.colorSchemeContrast) private var contrast
+
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
+        // Increase Contrast: nothing of the map behind the words.
+        if contrast == .increased {
+            content.background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 14))
+        } else if #available(iOS 26.0, *) {
             content.glassEffect(.regular, in: .rect(cornerRadius: 14))
         } else {
             content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
@@ -587,57 +763,5 @@ private struct HeatLegend: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Heat map key: darker cells have more well-rated spots")
-    }
-}
-
-/// Compact color key for the marker ratings.
-private struct RatingLegend: View {
-    var body: some View {
-        HStack(spacing: 10) {
-            ForEach([FishingRating.excellent, .good, .fair, .poor], id: \.rawValue) { r in
-                HStack(spacing: 3) {
-                    Circle().fill(r.color).frame(width: 8, height: 8)
-                    Text(r.label).font(DS.TypeScale.legend).foregroundStyle(.secondary)
-                }
-            }
-            HStack(spacing: 3) {
-                Circle().fill(.gray).frame(width: 8, height: 8)
-                Text("No data").font(DS.TypeScale.legend).foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Map key: red Prime, orange Good, yellow Fair, blue Slow, gray No data. "
-            + "A pin with a small warning badge means the season may be closed, verify with WDFW; "
-            + "a faded pin is closed.")
-    }
-}
-
-/// Presents launch detail as a bottom sheet on iPhone (compact) and a trailing
-/// inspector on iPad (regular), so it isn't a stretched phone sheet on the larger screen.
-private struct AdaptiveDetail<Item: Identifiable, Detail: View>: ViewModifier {
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @Binding var item: Item?
-    @ViewBuilder let detail: (Item) -> Detail
-
-    private var isPresented: Binding<Bool> {
-        Binding(get: { item != nil }, set: { if !$0 { item = nil } })
-    }
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if sizeClass == .regular {
-            content.inspector(isPresented: isPresented) {
-                if let item { detail(item) } else { EmptyView() }
-            }
-        } else {
-            content.sheet(item: $item) { site in
-                detail(site)
-                    .presentationDetents([.medium, .large])
-                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                    // At the medium detent the sheet sat over a live, heat-washed
-                    // map and the body rows were read against green-blue mottling.
-                    // Opaque enough to read on, still clearly a layer over the map.
-                    .presentationBackground(.thickMaterial)
-            }
-        }
     }
 }

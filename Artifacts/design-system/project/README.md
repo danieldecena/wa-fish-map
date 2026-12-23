@@ -71,7 +71,7 @@ The muting and the hue are a pair. Do not ship one without the other.
 
 `surface-advisory` and `surface-species-row` are neutral system fills. The
 advisory block used to be a flat yellow wash, which collided head-on with
-`rating-fair` — both appear on the same sheet, so a reader had no way to tell a
+`rating-fair` — both appear on the same card, so a reader had no way to tell a
 caution from a rating. The shield glyph and the heading carry the caution now.
 
 `text-primary` / `text-secondary` map to `label` and `secondaryLabel`. Fine
@@ -108,13 +108,13 @@ label things a person reads outdoors, at arm's length, in the wind.
 
 One radius per surface, and they descend with the surface's importance:
 `radius-chrome` (14) for floating map chrome, `radius-advisory` (12) for the
-"Before you go" block, `radius-species-row` (10) for a card inside a sheet.
+"Before you go" block, `radius-species-row` (10) for a card inside a panel.
 Capsules (`radius-pill`) are reserved for the rating badge and the "MA n" map
 label.
 
 Spacing is not a formal scale in the code — it is the set of values the views
 actually use. `space-10` carries most of the layout; `space-18` separates the
-major blocks of a detail sheet.
+major blocks of a detail card.
 
 ## Iconography
 

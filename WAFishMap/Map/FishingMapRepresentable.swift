@@ -59,9 +59,6 @@ struct FishingMapRepresentable: UIViewRepresentable {
     let showAreaLabels: Bool
     let pointsOfInterest: [MKPointOfInterestCategory]
     @Binding var selectedID: String?
-    /// The tapped river, by name. Overlays are not selectable the way
-    /// annotations are, so this is driven by an explicit hit test.
-    @Binding var selectedRiverID: River.ID?
     @Binding var cameraDistance: Double
     @Binding var cameraCenter: LonLat
     @Binding var userMovedCamera: Bool
@@ -74,6 +71,21 @@ struct FishingMapRepresentable: UIViewRepresentable {
     /// The one-shot CoreLocation fix. Only a fallback for the recentre button,
     /// because it is never refreshed after launch.
     let locationFix: CLLocationCoordinate2D?
+    /// What the open selection lights, or nil when nothing is selected. It decides
+    /// whether a tap on empty map selects or dismisses.
+    var spotlight: SpotlightState? = nil
+    /// The map's scale after each camera move, in metres per point. A pin's clear
+    /// circle is sized in points, so the view re-resolves it from this.
+    var onMetersPerPoint: (Double) -> Void = { _ in }
+    /// Height the docked card covers, so Apple's Legal link and a fitted
+    /// selection stay above it.
+    var bottomInset: CGFloat = 0
+    /// A tap on the lit shape itself: it leaves a tapped site for its area.
+    var onTapLit: () -> Void = {}
+    /// Where the pins are while one is picked inside a lit area, or nil.
+    var onViewport: (SpotlightViewport?) -> Void = { _ in }
+    var onSelect: (SpotlightSelection) -> Void = { _ in }
+    var onDismissSelection: () -> Void = {}
 
     /// Washington's bounding box (45.5-49.1 N, 124.9-116.9 W), the same box
     /// `FishingMapView` uses to decide whether a location fix is in the state.
@@ -103,6 +115,14 @@ struct FishingMapRepresentable: UIViewRepresentable {
         mapView.cameraBoundary = MKMapView.CameraBoundary(coordinateRegion: Self.washington)
         mapView.setCameraZoomRange(
             MKMapView.CameraZoomRange(maxCenterCoordinateDistance: Self.maxCameraDistance), animated: false)
+        // A renderer keeps the colour it was built with, so a light/dark or
+        // Increase Contrast switch while a selection is open (observed on the
+        // simulator, 2026-12-14) left the old dim strength on screen.
+        mapView.registerForTraitChanges(
+            [UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]
+        ) { [weak coordinator = context.coordinator] (view: MKMapView, _) in
+            coordinator?.rebuildSpotlight(view)
+        }
         mapView.register(SiteMarkerView.self,
                          forAnnotationViewWithReuseIdentifier: MKMapViewDefaultAnnotationViewReuseIdentifier)
         mapView.register(SiteClusterView.self,
@@ -118,15 +138,15 @@ struct FishingMapRepresentable: UIViewRepresentable {
                                                action: #selector(Coordinator.userGesture))
         doubleTap.numberOfTapsRequired = 2
 
-        // A river is an overlay, and MapKit only selects annotations, so
-        // tap-to-open is hand-rolled. Deliberately NOT wired to `userGesture`:
-        // selecting a river is not a camera move, and marking it as one would
-        // suppress the recentre-on-fix the user has not opted out of.
-        let riverTap = UITapGestureRecognizer(target: context.coordinator,
-                                              action: #selector(Coordinator.riverTap(_:)))
-        riverTap.delegate = context.coordinator
-        riverTap.require(toFail: doubleTap)
-        mapView.addGestureRecognizer(riverTap)
+        // A river or a marine area is an overlay, and MapKit only selects
+        // annotations, so tap-to-open is hand-rolled. Deliberately NOT wired to
+        // `userGesture`: selecting is not a camera move, and marking it as one
+        // would suppress the recentre-on-fix the user has not opted out of.
+        let mapTap = UITapGestureRecognizer(target: context.coordinator,
+                                            action: #selector(Coordinator.mapTap(_:)))
+        mapTap.delegate = context.coordinator
+        mapTap.require(toFail: doubleTap)
+        mapView.addGestureRecognizer(mapTap)
         let twoFingerTap = UITapGestureRecognizer(target: context.coordinator,
                                                   action: #selector(Coordinator.userGesture))
         twoFingerTap.numberOfTouchesRequired = 2
@@ -148,10 +168,14 @@ struct FishingMapRepresentable: UIViewRepresentable {
         context.coordinator.syncConfiguration(mapView)
         context.coordinator.syncOverlays(mapView)
         context.coordinator.syncRivers(mapView)
+        context.coordinator.syncMargins(mapView)
+        context.coordinator.syncSpotlight(mapView)
+        context.coordinator.syncCamera(mapView)
         context.coordinator.syncAnnotations(mapView)
         context.coordinator.syncSelection(mapView)
         context.coordinator.applyFocusRegionIfNeeded(mapView)
         context.coordinator.applyRecenterIfNeeded(mapView)
+        context.coordinator.reportViewport(mapView)
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -167,6 +191,16 @@ struct FishingMapRepresentable: UIViewRepresentable {
         private var heatOverlays: [MKOverlay] = []
         private var riverSignature: String?
         private var riverOverlays: [MKOverlay] = []
+        /// The state the overlays were built from. Keyed on the state, not on
+        /// every update, so a rating change that leaves the selection alone does
+        /// not rebuild the dim.
+        private var appliedSpotlight: SpotlightState?
+        private var spotlightOverlays: [MKOverlay] = []
+        private var fittedSelection: SpotlightSelection?
+        private var cameraBeforeSelection: MKMapRect?
+        private var lastPinPick = Date.distantPast
+        private var appliedBottomMargin: CGFloat?
+        private var reportedViewport: SpotlightViewport?
         private var annotationSignature: String?
         private var labelSignature: String?
         private var emphasisIsMuted: Bool?
@@ -302,34 +336,241 @@ struct FishingMapRepresentable: UIViewRepresentable {
         /// swallows the whole basin up close.
         private static let tapTolerancePoints: CGFloat = 22
 
-        @objc func riverTap(_ recognizer: UITapGestureRecognizer) {
-            guard parent.showRivers, !parent.rivers.isEmpty,
-                  let mapView = recognizer.view as? MKMapView else { return }
+        @objc func mapTap(_ recognizer: UITapGestureRecognizer) {
+            guard let mapView = recognizer.view as? MKMapView else { return }
             let point = recognizer.location(in: mapView)
 
-            // A pin on top of a river belongs to the pin. MapKit's own selection
-            // handles that, and stealing the tap would make pins unopenable
-            // wherever they sit near water — which is everywhere here.
+            // A pin on top of a river or an area belongs to the pin. MapKit's own
+            // selection handles that, and stealing the tap would make pins
+            // unopenable wherever they sit near water — which is everywhere here.
             if let hit = mapView.hitTest(point, with: nil),
                hit is MKAnnotationView || hit.superview is MKAnnotationView { return }
 
+            route(tapAt: point, in: mapView)
+        }
+
+        /// The routing itself, split from the recognizer so a test can supply a
+        /// point. The decision is `MapTapRouting`'s; this converts the touch to a
+        /// coordinate and a metre tolerance and carries the outcome out.
+        func route(tapAt point: CGPoint, in mapView: MKMapView) {
             let tapped = mapView.convert(point, toCoordinateFrom: mapView)
             let offset = mapView.convert(
                 CGPoint(x: point.x + Self.tapTolerancePoints, y: point.y),
                 toCoordinateFrom: mapView
             )
             let tolerance = MKMapPoint(tapped).distance(to: MKMapPoint(offset))
-            let target = LonLat(longitude: tapped.longitude, latitude: tapped.latitude)
 
-            let nearest = parent.rivers
-                .compactMap { river -> (String, Double)? in
-                    guard let distance = river.distanceMeters(to: target) else { return nil }
-                    return (river.id, distance)
+            let outcome = MapTapRouting.outcome(
+                at: LonLat(longitude: tapped.longitude, latitude: tapped.latitude),
+                toleranceMeters: tolerance, spotlight: parent.spotlight,
+                showRivers: parent.showRivers, rivers: parent.rivers, areas: parent.areas)
+            guard isNearPin(point, in: mapView) else {
+                carryOut(outcome)
+                return
+            }
+            // MapKit gives a pin taps well outside its balloon, and this
+            // recognizer sees them too. Wait to see whether it was the pin's.
+            let tappedAt = Date()
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.pinPickWait) { [weak self] in
+                // MapKit may report its pick on either side of the recognizer.
+                guard let self, self.lastPinPick < tappedAt.addingTimeInterval(-Self.pinPickWait) else { return }
+                self.carryOut(outcome)
+            }
+        }
+
+        private static let pinPickWait = 0.4
+        /// Wider than MapKit's reach, so no tap it takes slips past; a tap that
+        /// near a pin and not taken is only answered a moment later.
+        private static let pinReachPoints: CGFloat = 65
+
+        private func isNearPin(_ point: CGPoint, in mapView: MKMapView) -> Bool {
+            mapView.annotations.contains { annotation in
+                guard annotation is SiteAnnotation || annotation is MKClusterAnnotation else { return false }
+                let tip = mapView.convert(annotation.coordinate, toPointTo: mapView)
+                // The balloon stands above the coordinate.
+                return hypot(point.x - tip.x, point.y - (tip.y - 20)) <= Self.pinReachPoints
+            }
+        }
+
+        private func carryOut(_ outcome: MapTapOutcome) {
+            switch outcome {
+            case .ignore:
+                if parent.spotlight != nil { parent.onTapLit() }
+            case .dismiss:
+                parent.onDismissSelection()
+            case .select(let selection):
+                parent.onSelect(selection)
+            }
+        }
+
+        /// Added after the heat overlays at their level, so the dim covers them if
+        /// the Heat switch returns. Rivers and area fills sit a level below.
+        func syncSpotlight(_ mapView: MKMapView) {
+            guard parent.spotlight != appliedSpotlight else { return }
+            appliedSpotlight = parent.spotlight
+            // With the camera still, MapKit can leave a removed overlay painted
+            // until the next pan (a pin's ring after its card closed), so each
+            // is blanked before it goes.
+            for overlay in spotlightOverlays { mapView.renderer(for: overlay)?.alpha = 0 }
+            mapView.removeOverlays(spotlightOverlays)
+            spotlightOverlays = parent.spotlight.map(SpotlightOverlays.overlays(for:)) ?? []
+            mapView.addOverlays(spotlightOverlays, level: .aboveLabels)
+            restyleAnnotations(mapView)
+        }
+
+        /// Fades and unnames what the open selection leaves out, and restores it
+        /// when there is none.
+        func applySpotlight(to view: MKAnnotationView, in mapView: MKMapView) {
+            let state = parent.spotlight
+            switch view.annotation {
+            case let site as SiteAnnotation:
+                let lit = state?.isLit(siteID: site.id) ?? true
+                view.alpha = SiteMarkerView.restingAlpha(site) * MarkerMetrics.spotlightAlpha(lit: lit)
+                (view as? MKMarkerAnnotationView)?.titleVisibility = lit ? .adaptive : .hidden
+                view.displayPriority = state != nil && lit
+                    ? Self.memberPriority(site, in: mapView) : .defaultLow
+            case let cluster as MKClusterAnnotation:
+                let members = cluster.memberAnnotations.compactMap { $0 as? SiteAnnotation }
+                let litMembers = members.filter { state?.isLit(siteID: $0.id) ?? true }
+                view.alpha = MarkerMetrics.spotlightAlpha(lit: !litMembers.isEmpty)
+                (view as? MKMarkerAnnotationView)?.titleVisibility = litMembers.isEmpty ? .hidden : .adaptive
+                // A lit cluster must not be named after a site outside the selection.
+                cluster.title = Self.clusterTitle(for: litMembers.isEmpty ? members : litMembers)
+            case let label as AreaLabelAnnotation:
+                let point = LonLat(longitude: label.coordinate.longitude, latitude: label.coordinate.latitude)
+                let lit = state.map { MapTapRouting.isInside($0.shape, point, toleranceMeters: 0) } ?? true
+                view.alpha = MarkerMetrics.spotlightAlpha(lit: lit)
+            default:
+                break
+            }
+        }
+
+        /// MapKit hides a title that collides with a higher priority one, so the
+        /// better rated member keeps its name, then the one nearer the centre.
+        static func memberPriority(_ site: SiteAnnotation, in mapView: MKMapView) -> MKFeatureDisplayPriority {
+            let rect = mapView.visibleMapRect
+            let point = MKMapPoint(site.coordinate)
+            let offset = hypot(point.x - rect.midX, point.y - rect.midY)
+            let span = max(hypot(rect.width, rect.height) / 2, 1)
+            let nearness = Float(max(0, 1 - offset / span))
+            let rank = Float((site.rating?.rawValue ?? -1) + 1)
+            return MKFeatureDisplayPriority(rawValue: 300 + rank * 100 + nearness * 90)
+        }
+
+        private func restyleAnnotations(_ mapView: MKMapView) {
+            for annotation in mapView.annotations {
+                if let view = mapView.view(for: annotation) {
+                    applySpotlight(to: view, in: mapView)
                 }
-                .min { $0.1 < $1.1 }
+            }
+        }
 
-            guard let nearest, nearest.1 <= tolerance else { return }
-            parent.selectedRiverID = nearest.0
+        func mapView(_ mapView: MKMapView, didAdd views: [MKAnnotationView]) {
+            views.forEach { applySpotlight(to: $0, in: mapView) }
+            reportViewport(mapView)
+        }
+
+        /// Brings a new selection into the part of the map its card leaves clear,
+        /// and puts the view back where it was when the selection closes.
+        /// Reported only for a pin picked inside an area, river or lake: that is
+        /// the one case with a label to place.
+        func reportViewport(_ mapView: MKMapView) {
+            let viewport = Self.viewport(of: mapView, picked: parent.selectedID, spotlight: parent.spotlight)
+            guard viewport != reportedViewport else { return }
+            reportedViewport = viewport
+            DispatchQueue.main.async { self.parent.onViewport(viewport) }
+        }
+
+        /// A selected marker draws as a balloon standing on its coordinate,
+        /// larger than the view's own bounds.
+        static let pickedMarker = CGRect(x: -28, y: -62, width: 56, height: 66)
+
+        static func viewport(of mapView: MKMapView, picked: String?, spotlight: SpotlightState?) -> SpotlightViewport? {
+            guard let spotlight, let picked else { return nil }
+            if case .pin? = spotlight.selection { return nil }
+            guard spotlight.isLit(siteID: picked),
+                  let site = mapView.annotations.lazy.compactMap({ $0 as? SiteAnnotation }).first(where: { $0.id == picked })
+            else { return nil }
+            let point = mapView.convert(site.coordinate, toPointTo: mapView)
+            guard mapView.bounds.contains(point) else { return nil }
+            let obstacles = mapView.annotations(in: mapView.visibleMapRect).compactMap { item -> PinObstacle? in
+                guard let annotation = item as? MKAnnotation else { return nil }
+                let lit: Bool
+                switch annotation {
+                case let other as SiteAnnotation where other.id != picked:
+                    lit = spotlight.isLit(siteID: other.id)
+                case let cluster as MKClusterAnnotation:
+                    let members = cluster.memberAnnotations.compactMap { ($0 as? SiteAnnotation)?.id }
+                    lit = spotlight.isLit(clusterMemberIDs: members)
+                default:
+                    return nil
+                }
+                guard let view = mapView.view(for: annotation) else { return nil }
+                return PinObstacle(rect: view.convert(view.bounds, to: mapView), isLit: lit)
+            }
+            // A set has no order, and an unstable one would report a change every time.
+            return SpotlightViewport(pin: pickedMarker.offsetBy(dx: point.x, dy: point.y),
+                                     obstacles: obstacles.sorted {
+                ($0.rect.minX, $0.rect.minY) < ($1.rect.minX, $1.rect.minY)
+            })
+        }
+
+        func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+            reportViewport(mapView)
+        }
+
+        /// Keeps Apple's Legal link above the card. All four sides are written:
+        /// `layoutMargins` reads with the safe area added, so writing back one
+        /// side of what was read grows the others every time.
+        func syncMargins(_ mapView: MKMapView) {
+            let margin = max(parent.bottomInset, 8)
+            guard appliedBottomMargin != margin else { return }
+            appliedBottomMargin = margin
+            mapView.layoutMargins = UIEdgeInsets(top: 8, left: 8, bottom: margin, right: 8)
+        }
+
+        func syncCamera(_ mapView: MKMapView) {
+            let selection = parent.spotlight?.selection
+            guard selection != fittedSelection else { return }
+            let animated = mapView.window != nil && !UIAccessibility.isReduceMotionEnabled
+            guard let selection, let shape = parent.spotlight?.shape else {
+                fittedSelection = nil
+                if let rect = cameraBeforeSelection {
+                    mapView.setVisibleMapRect(rect, animated: animated)
+                    cameraBeforeSelection = nil
+                }
+                return
+            }
+            // Before first layout there is nothing to fit into; try again later.
+            guard mapView.bounds.width > 0 else { return }
+            fittedSelection = selection
+            // The card may not be measured yet, so allow for its usual size.
+            let card = max(parent.bottomInset, mapView.bounds.height * 0.42)
+            let insets = UIEdgeInsets(
+                top: mapView.safeAreaInsets.top + 24, left: 24,
+                bottom: mapView.safeAreaInsets.bottom + 24 + card, right: 24)
+            let isPin = if case .pin = selection { true } else { false }
+            // MapKit measures everything inside the layout margins, which
+            // already hold the card's height: `visibleMapRect` is that area,
+            // and a fit's padding is added within it.
+            let margins = mapView.layoutMargins
+            let padding = UIEdgeInsets(
+                top: max(insets.top - margins.top, 0), left: max(insets.left - margins.left, 0),
+                bottom: max(insets.bottom - margins.bottom, 0), right: max(insets.right - margins.right, 0))
+            guard case .fit(let rect) = SpotlightCamera.decide(
+                shape: SpotlightCamera.boundingRect(of: shape), visible: mapView.visibleMapRect,
+                mapSizePoints: mapView.bounds.inset(by: margins).size, insets: padding, isPin: isPin) else { return }
+            // Kept from the first move only, or a switch would restore to the wrong place.
+            if cameraBeforeSelection == nil { cameraBeforeSelection = mapView.visibleMapRect }
+            // Neither the first statewide fit nor a late location fix may undo this.
+            hasDoneInitialFit = true
+            mapView.setVisibleMapRect(rect, edgePadding: padding, animated: animated)
+            DispatchQueue.main.async { self.parent.userMovedCamera = true }
+        }
+
+        func rebuildSpotlight(_ mapView: MKMapView) {
+            appliedSpotlight = nil
+            syncSpotlight(mapView)
         }
 
         static let unratedRiverColor = Color.gray.opacity(0.75)
@@ -395,6 +636,12 @@ struct FishingMapRepresentable: UIViewRepresentable {
                 line.lineJoin = .round
                 return line
             }
+            let traits = mapView.traitCollection
+            if let spotlight = SpotlightOverlays.renderer(
+                for: overlay, dark: traits.userInterfaceStyle == .dark,
+                increasedContrast: traits.accessibilityContrast == .high) {
+                return spotlight
+            }
             let r = MKPolygonRenderer(overlay: overlay)
             if overlay is ProtectedAreaPolygon {
                 // Deliberately unlike the rated fills: a hatched grey boundary
@@ -449,7 +696,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
             if signature != annotationSignature {
                 annotationSignature = signature
                 // Removing the selected annotation makes MapKit fire `didDeselect`,
-                // which would nil `selectedSiteID` and dismiss an open sheet. Any
+                // which would nil `selectedID` and close the open selection. Any
                 // rating change rebuilds the whole list, so a month or species
                 // change closed the sheet under the user. Suppress the round-trip
                 // and put the selection back on the replacement annotation.
@@ -523,8 +770,18 @@ struct FishingMapRepresentable: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+            if !isSyncingSelection, view.annotation is SiteAnnotation || view.annotation is MKClusterAnnotation {
+                lastPinPick = Date()
+            }
             if let cluster = view.annotation as? MKClusterAnnotation {
                 mapView.deselectAnnotation(cluster, animated: false)
+                let members = cluster.memberAnnotations.compactMap { ($0 as? SiteAnnotation)?.id }
+                if let state = parent.spotlight, !state.isLit(clusterMemberIDs: members) {
+                    // Zooming away would leave a dim map with nothing lit on it,
+                    // so close, and do not go back to the earlier view.
+                    cameraBeforeSelection = nil
+                    parent.onDismissSelection()
+                }
                 mapView.setRegion(boundingRegion(of: cluster, padding: 1.4), animated: true)
                 parent.userMovedCamera = true
                 return
@@ -540,13 +797,22 @@ struct FishingMapRepresentable: UIViewRepresentable {
             guard !isSyncingSelection, let site = view.annotation as? SiteAnnotation else { return }
             // MapKit also deselects when it recycles the view of a pin that has
             // scrolled off screen. Panning the selected pin out of frame is not
-            // the user closing the sheet, so only an on-screen deselect counts.
+            // the user closing anything, so only an on-screen deselect counts.
             // MapKit has genuinely dropped the selection either way, so forget
             // that we applied it — otherwise syncSelection's guard holds and the
             // pin never re-highlights when it is panned back into view.
             appliedSelectionID = nil
             guard mapView.visibleMapRect.contains(MKMapPoint(site.coordinate)) else { return }
-            parent.selectedID = nil
+            // An on-screen deselect is MapKit's reaction to a tap on empty map,
+            // and that tap is decided by `mapTap` alone: inside the lit shape it
+            // does nothing, outside it dismisses. So the deselect writes nothing
+            // (a write would close the selection on a tap the router ignored, or
+            // let the router see a closed selection). Once the tap has been
+            // routed, put MapKit's selection back to what the view holds: it
+            // re-selects after an ignored tap and stays empty after a dismissal.
+            // Next turn, not now: the recognizer that routes the tap may run after
+            // this callback.
+            DispatchQueue.main.async { self.syncSelection(mapView) }
         }
 
         /// The cluster's real members frame the zoom, so it lands on the actual
@@ -605,12 +871,26 @@ struct FishingMapRepresentable: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+            // Nearness to the centre has moved, and clusters may have reformed.
+            if parent.spotlight != nil { restyleAnnotations(mapView) }
+            reportViewport(mapView)
             let center = mapView.centerCoordinate
             let distance = mapView.camera.centerCoordinateDistance
+            let metersPerPoint = Self.metersPerPoint(of: mapView)
             DispatchQueue.main.async {
+                if let metersPerPoint { self.parent.onMetersPerPoint(metersPerPoint) }
                 self.parent.cameraDistance = distance
                 self.parent.cameraCenter = LonLat(longitude: center.longitude, latitude: center.latitude)
             }
+        }
+
+        /// Ground metres per screen point across the middle of the view, or nil
+        /// before the view has a size.
+        static func metersPerPoint(of mapView: MKMapView) -> Double? {
+            guard mapView.bounds.width > 0 else { return nil }
+            let rect = mapView.visibleMapRect
+            let metersPerMapPoint = MKMetersPerMapPointAtLatitude(mapView.centerCoordinate.latitude)
+            return rect.size.width * metersPerMapPoint / Double(mapView.bounds.width)
         }
 
         /// Pan and pinch are continuous and report `.began`/`.changed`; the tap

@@ -146,4 +146,4 @@ xcrun simctl ui "$udid" appearance light
 
 echo
 echo "Open $outdir and crop to ASC device sizes in Preview or Transporter."
-echo "Toggle Heat / species in the Simulator for extra frames if you want them."
+echo "Toggle Rivers / species in the Simulator for extra frames if you want them."

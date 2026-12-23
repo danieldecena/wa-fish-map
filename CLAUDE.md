@@ -29,10 +29,10 @@ their best/good months. It drives:
 - the blue→amber→orange→red marker/rating (`FishingRating`, computed by month in
   `Fishery.swift` — pure and unit-tested; the *view* injects `Calendar` month, the
   logic never reads the clock)
-- the tap-a-launch detail sheet (`SiteDetailSheet.swift`): NOAA high/low tides
-  for the nearest station, what's biting now, best months, and the "Before you go"
-  alerts block.
-- the sheet's "Lake facts (WDFW)" section, from bundled `lakes.json`
+- the tap-a-launch card (`Spotlight/SelectionCard.swift`): NOAA high/low tides
+  for the nearest station, what's biting now, best months, and the protected-area
+  notice.
+- the card's "Lake facts (WDFW)" page, from bundled `lakes.json`
   (`scripts/build_lakes.py`), matched by `Lake.match`. It refuses ambiguous and
   name-contradicted matches, because showing the wrong lake breaks the scope
   promise below.
@@ -40,7 +40,8 @@ their best/good months. It drives:
 Editing rules:
 
 - It is **guidance, not regulation.** Every screen that shows it carries the
-  disclaimer and a WDFW deep link (`wdfwURL`). Keep both.
+  disclaimer and a WDFW deep link (`wdfwURL`). Keep both. On the card that is the
+  shield button on every page and the Rules and sources page behind it.
 - Bump `updated` when you change the data.
 - Every area and county was checked against WDFW in the 2026-09-16 data pass
   (`docs/research/2026-09-16-datapass-*.md`). A new row needs the same: a WDFW

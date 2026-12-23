@@ -31,7 +31,7 @@ final class MarkerEdgeTapUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-uiTestingRegion", Self.region]
         app.launch()
 
-        let sheet = app.descendants(matching: .any)["siteDetailSheet"].firstMatch
+        let sheet = app.descendants(matching: .any)["selectionCard"].firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 120),
                       "The fixture's sheet never came up, so the map is not loaded.")
 

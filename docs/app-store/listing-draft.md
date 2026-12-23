@@ -49,7 +49,6 @@ Features
 • Statewide marine areas and access sites from WDFW
 • Species filter and plan date that recolor the map
 • Tides, buoys, and USGS river conditions where available
-• Heat overlay for density of well-timed spots
 • Offline curated guide when the network is down
 
 Washington waters only. Always confirm seasons and limits with WDFW.
@@ -68,17 +67,17 @@ WA Fish Map is a free map of public fishing access in Washington State (boat lau
 
 How to review
 1. Launch the app. Location is optional; declining still shows the whole state. Outside Washington the map opens statewide: zoom in on Puget Sound (Seattle/Tacoma) to see colored pins.
-2. Tap any colored pin to open its detail sheet: what's biting now, best months, tides (marine sites), river flow (gauged rivers), sunrise/sunset, and Apple Weather wind and rain for the planned hour.
+2. Tap any colored pin to open its card. It starts with what's biting now; the arrows turn pages for each species and its best months, sunrise/sunset, tides (marine sites) and Apple Weather wind and rain for the planned hour. Tapping water or a river opens a card for that area or river.
 3. Tap "All species" at the top to filter, or the date and time pills to plan another day. Pins recolor.
-4. In the bottom bar, "Rivers" draws river lines and "Heat" shows the density of well-timed spots.
+4. With no card open, "Rivers" at the top draws river lines and the (i) button opens the guidance note with a link to WDFW. The rating colour key is the second to last page of every card.
 
 Data and scope
 - Access sites, marine areas and lakes come from public Washington Department of Fish and Wildlife (WDFW) map services; tides from NOAA; river flow from USGS; weather from WeatherKit. The app is not affiliated with or endorsed by WDFW.
-- Ratings are editorial timing guidance, not regulations. Every detail sheet shows a disclaimer and links to WDFW to confirm seasons and limits.
+- Ratings are editorial timing guidance, not regulations. Every page of every card has a shield button that opens its Rules and sources page, with a disclaimer and a link to WDFW to confirm seasons and limits.
 - Sites WDFW lists as closed are labeled "Closed".
 
 WeatherKit (Guideline 5.2.5)
-- WeatherKit is used in one place: the "Wind & rain" section of every site's detail sheet (tap any pin, scroll to "Wind & rain").
+- WeatherKit is used in one place: the "Wind & rain" page of the card for any launch or pier (tap a pin, then press the left arrow three times).
 - Directly under the forecast the app shows the Apple Weather mark (served by WeatherAttribution, light/dark variant) and an "Other data sources" link that opens WeatherAttribution.legalPageURL. Tapping the mark opens the same page.
 - A screen recording on a physical iPhone showing this is attached.
 
@@ -86,6 +85,8 @@ Privacy
 - No accounts, ads, analytics or tracking. Device location stays on the device and only centers the map. Weather and directions use the selected site's coordinates, not the user's. App Privacy: Data Not Collected.
 - Privacy policy: https://danieldecena.github.io/wa-fish-map/privacy.html
 ```
+
+Before submitting this text, reshoot the screen recording: the attached one shows the old detail sheet.
 
 ## App Privacy questionnaire (ASC) — fill exactly
 

@@ -9,10 +9,21 @@ final class FishingMapModel {
     var protectedAreas: [ProtectedArea] = []
     var statusMessage = "Loading…"
     var isLoading = true
-    var selectedSiteID: AccessSite.ID?
-    /// A river for the view to open on launch. Set only under a UI test, because
-    /// the river selection is view state the model cannot reach directly.
-    var initialRiverID: River.ID?
+    /// True once the live WDFW fetch has landed. The fallbacks (offline sample,
+    /// total failure) leave it false.
+    private(set) var isLive = false
+    /// The status line is only worth screen space while loading or when the data
+    /// is not the full live set: the offline sample, a failed load, no piers.
+    var showsStatusLine: Bool { isLoading || !isLive || !piersLoaded }
+    /// What the view should open on launch. Set only under a UI test, because
+    /// the selection is view state the model cannot reach directly.
+    var initialSelection: InitialSelection?
+
+    struct InitialSelection: Equatable {
+        let selection: SpotlightSelection
+        /// For an area, river or lake: the pin picked inside it.
+        let focusedPinID: String?
+    }
 
     /// Curated seasonal guidance (bundled, offline), resolved for `planYear`. See
     /// `Fishery.swift`. Every existing call site keeps reading this unchanged.
@@ -90,10 +101,6 @@ final class FishingMapModel {
         guard protectedAreasLoaded else { return .unavailable }
         if let mpa = pierProtectedArea[pier.id] { return .inside(mpa) }
         return .clear
-    }
-
-    var selectedSite: AccessSite? {
-        accessSites.first { $0.id == selectedSiteID }
     }
 
     /// The marine area a launch sits in, if any.
@@ -193,10 +200,13 @@ final class FishingMapModel {
                 piers = try WDFWLayerLoader.piers(from: Self.data(.piers, in: bundle))
                 indexPiersToAreas()
                 indexWaterbodies()
-                switch UITestSeam.detail ?? .site {
-                case .site: selectedSiteID = accessSites.first?.id
-                case .pier: selectedSiteID = piers.first?.id
-                case .river: initialRiverID = rivers.first?.id
+                // A `-uiTestingSelect` that is present wins, even when its id
+                // resolves to nothing: a typo opens nothing rather than the
+                // default site.
+                if let seam = UITestSeam.selection {
+                    initialSelection = seamSelection(seam)
+                } else {
+                    initialSelection = detailSelection(UITestSeam.detail ?? .site)
                 }
             } catch {
                 statusMessage = "Couldn't load WDFW data — check your connection"
@@ -221,6 +231,7 @@ final class FishingMapModel {
             indexSitesToAreas()
             indexWaterbodies()
             statusMessage = "Washington · \(accessSites.count) access sites · live WDFW data"
+            isLive = true
         } catch {
             do {
                 try loadFromBundle(bundle: bundle)
@@ -279,6 +290,65 @@ final class FishingMapModel {
         isLoading = false
     }
 
+    // MARK: Spotlight
+
+    /// WDFW draws a lake as a point, so the ramp-to-lake index is the only
+    /// membership a lake has. Piers sit on no lake index and light with areas
+    /// and rivers only.
+    var spotlightSites: [SpotlightSite] {
+        accessSites.map { SpotlightSite(id: $0.id, coordinate: $0.coordinate, lakeID: siteLake[$0.id]?.id) }
+            + piers.map { SpotlightSite(id: $0.id, coordinate: $0.coordinate, lakeID: nil) }
+    }
+
+    /// `metersPerPoint` is the map's scale at the current zoom. It sizes a pin's
+    /// clear circle only; it does not decide who is lit. The circle that is drawn
+    /// and the circle a tap is tested against are this one radius.
+    func spotlight(for selection: SpotlightSelection, metersPerPoint: Double? = nil) -> SpotlightState? {
+        var state = SpotlightModel.resolve(selection, areas: marineAreas, rivers: rivers, lakes: lakes,
+                                           sites: spotlightSites,
+                                           pinRadiusMeters: SpotlightModel.pinRadiusMeters(metersPerPoint: metersPerPoint))
+        state?.selection = selection
+        return state
+    }
+
+    /// The old `-uiTestingDetail` preselects, expressed as selections.
+    func detailSelection(_ detail: UITestSeam.Detail) -> InitialSelection? {
+        switch detail {
+        case .site: resolved(accessSites.first.map { .pin($0.id) })
+        case .pier: resolved(piers.first.map { .pin($0.id) })
+        case .river: resolved(rivers.first.map { .river($0.id) })
+        }
+    }
+
+    /// `-uiTestingSelect` against the loaded data. A river with no id is the one
+    /// `-uiTestingDetail river` opens; a lake with no id is the first one with
+    /// launches on it, else the first lake (the bundled two-site fixture has no
+    /// lake launch). An id that is not there opens nothing.
+    func seamSelection(_ seam: UITestSeam.Selection) -> InitialSelection? {
+        switch seam {
+        case .area(let id):
+            return resolved(.area(id))
+        case .river(let id):
+            return resolved((id ?? rivers.first?.id).map { .river($0) })
+        case .lake(let id):
+            let withLaunch = accessSites.compactMap { siteLake[$0.id] }.first
+            return resolved((id ?? withLaunch?.id ?? lakes.first?.id).map { .lake($0) })
+        case .pin:
+            return detailSelection(.site)
+        case .pinInArea(let id):
+            guard let state = spotlight(for: .area(id)),
+                  let member = spotlightSites.first(where: { state.isLit(siteID: $0.id) })
+            else { return nil }
+            return InitialSelection(selection: .area(id), focusedPinID: member.id)
+        }
+    }
+
+    /// Only a selection that lights something is worth opening.
+    private func resolved(_ selection: SpotlightSelection?) -> InitialSelection? {
+        guard let selection, spotlight(for: selection) != nil else { return nil }
+        return InitialSelection(selection: selection, focusedPinID: nil)
+    }
+
     /// Match every launch to its marine area: containing polygon first, else the
     /// shore snap (`MarineArea.matching`).
     func indexSitesToAreas() {
@@ -316,7 +386,7 @@ final class FishingMapModel {
 
     /// Match every pier to its marine area: containing polygon first, else the
     /// shore snap (`MarineArea.matching`).
-    private func indexPiersToAreas() {
+    func indexPiersToAreas() {
         var map: [FishingPier.ID: String] = [:]
         let riversOnly = rivers.filter(\.resolvesWaterbody)
         for pier in piers {
@@ -468,7 +538,7 @@ final class FishingMapModel {
         guide = baseGuide.resolvingYear(year)
     }
 
-    private static func data(_ resource: Resource, in bundle: Bundle) throws -> Data {
+    static func data(_ resource: Resource, in bundle: Bundle) throws -> Data {
         guard let url = bundle.url(forResource: resource.rawValue, withExtension: "geojson") else {
             throw WDFWLayerError.missingBundleResource(resource.rawValue)
         }
