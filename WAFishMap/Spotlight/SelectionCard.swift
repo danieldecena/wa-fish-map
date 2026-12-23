@@ -66,6 +66,7 @@ struct SelectionCard: View {
             guard abs(drag.translation.width) > abs(drag.translation.height) else { return }
             turn(drag.translation.width < 0 ? 1 : -1, from: current, count: pages.count)
         })
+        .tint(DS.Ink.link)
         .modifier(GlassCard())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("selectionCard")

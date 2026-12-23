@@ -138,6 +138,14 @@ enum DS {
             let white: CGFloat = traits.userInterfaceStyle == .dark ? 1 : 0
             return UIColor(red: white, green: white, blue: white, alpha: 0.8)
         })
+
+        /// Links and buttons on the card: the accent's hue, darker in light and
+        /// lighter in dark. The accent itself measured 3.2 to 4.3:1 on the glass.
+        static let link = Color(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 245 / 255, green: 173 / 255, blue: 138 / 255, alpha: 1)
+                : UIColor(red: 133 / 255, green: 54 / 255, blue: 28 / 255, alpha: 1)
+        })
     }
 
     // MARK: - Type

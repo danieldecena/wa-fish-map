@@ -35,7 +35,7 @@ struct DesignTokenManifestTests {
         ("rating.unrated", DS.Rating.unrated), ("overlay.density", DS.Overlay.density),
         ("chrome.riversOn", DS.Chrome.riversOn), ("chrome.heatOn", DS.Chrome.heatOn),
         ("surface.advisory", DS.Surface.advisory), ("surface.speciesRow", DS.Surface.speciesRow),
-        ("ink.fineprint", DS.Ink.fineprint),
+        ("ink.fineprint", DS.Ink.fineprint), ("ink.link", DS.Ink.link),
     ]
 
     static let radii: [(String, CGFloat)] = [
