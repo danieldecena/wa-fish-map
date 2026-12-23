@@ -47,6 +47,9 @@ sizes already use the full width.
 
 The shield button stays on every page.
 
+Result: at the largest non-accessibility text size the mark did drop out, so the
+card grows 44 pt above the default text size only.
+
 ## Checks
 
 - Unit and UI tests pass.
