@@ -215,8 +215,9 @@ struct FishingMapView: View {
         .onChange(of: location.fix?.latitude) { recenterOnFixIfAppropriate() }
     }
 
-    /// Pulled back far enough, individual pins are an unreadable mass; the
-    /// density overlay carries the state-wide picture instead.
+    /// Pulled back far enough, individual pins are an unreadable mass and the
+    /// density overlay takes over. With heat switched off the pins stay, grouped
+    /// by MapKit's clustering.
     private var showsPins: Bool {
         MapDetailLevel.showsPins(atCameraDistance: cameraDistance)
     }
