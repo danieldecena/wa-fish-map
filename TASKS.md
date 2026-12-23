@@ -3,6 +3,7 @@
 - [x] Water focus for marine areas (version 49)
 - [x] [you] Review and merge PR 163 (includes 162)
 - [ ] [you] Try the spotlight card on your phone
+- [ ] [you] Try live reload from an Xcode opened by InjectionNext
 - [ ] Retake the App Review recording for the card
 - [x] [you] Decide: show pins in the statewide view now heat is hidden -- yes, 2026-12-23
 - [x] Check the statewide pins on the simulator, then open the pull request
