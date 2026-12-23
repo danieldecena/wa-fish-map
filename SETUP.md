@@ -96,7 +96,9 @@ contain none of it.
 2. Quit Xcode, open InjectionNext, and choose **Launch Xcode** from its menu bar
    icon.
 3. Run the app on a simulator. The icon turns orange when the app connects.
-4. Edit inside a function or a view's `body` and save.
+4. Edit inside a function or a view's `body` and save **in Xcode** (Cmd+S). In
+   this setup InjectionNext listens for Xcode's own save, so a change made by
+   another editor or a script does not reload.
 
 A new view repaints only if it declares `@ObserveInjection var redraw`. Adding
 or renaming stored properties and changing signatures still needs a rebuild.
