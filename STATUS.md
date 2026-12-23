@@ -153,6 +153,12 @@ current counts rather than trusting a number written here.
 - Learned: the Xcode route did not react to an outside edit; the file-watching route did, once the Debug config had `EMIT_FRONTEND_COMMAND_LINES = YES` and the build went to `~/Library/Developer/Xcode/DerivedData/WAFishMap-reload`.
 - Not verified: UI tests, a physical phone, and the Xcode-launch route end to end.
 
+### 2026-12-23 (Xcode route for live reload: not confirmed, three attempts)
+- Result: Xcode opened by InjectionNext runs the app and connects (seen three times). A save made in Xcode never reached the running app in any attempt, so the route is unconfirmed, not broken.
+- Tried: edit by `sed` (no reload, expected: the route listens for Xcode's own save); AppleScript text edit plus File > Save (Save greyed out, the edit is not counted as a change); accessibility text edit (counted, file written, no reload); a scripted Cmd+S (blocked, other apps kept taking focus; later Xcode's windows were not reachable by script).
+- Still needs a hand-typed Cmd+S in that Xcode. VS Code with `scripts/run_sim.sh --reload` is the route that works, so this is optional.
+- Gotcha: an Xcode opened by anything other than InjectionNext makes it refuse ("Xcode already running"); an unexplained empty Xcode appeared at 03:28 and was closed with Daniel's OK.
+
 ### 2026-12-23 (version 1.1 submitted to App Review)
 - Decided: submit 1.1 (2) without a WeatherKit screen recording, on Daniel's call. The recording line was removed from the review notes. Release is manual: after approval 1.1 stays unpublished until released in App Store Connect.
 - Not verified: the spotlight card, VoiceOver and the Apple Weather mark have not been tried on a physical iPhone in this build.
