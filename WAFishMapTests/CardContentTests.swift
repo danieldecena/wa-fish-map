@@ -21,6 +21,16 @@ struct CardContentTests {
         #expect(pages.filter { if case .species = $0 { true } else { false } }.count == 5)
     }
 
+    @Test func eachSectionsPagesSitTogetherInTheSectionOrder() {
+        let pages = CardPage.pages(
+            species: ["Coho"], rowsPerPage: 3,
+            extras: [.protectedArea, .access, .directions, .lakeFacts, .daylight, .tides, .buoy, .weather])
+        let runs = pages.map(\.section).reduce(into: [CardSection]()) { runs, section in
+            if runs.last != section { runs.append(section) }
+        }
+        #expect(runs == CardSection.allCases)
+    }
+
     @Test func theCardFollowsTheSelectionAndAPinTappedInsideIt() {
         #expect(CardSubject.of(selection: nil, focusedPinID: "p") == nil)
         #expect(CardSubject.of(selection: .area("9"), focusedPinID: nil) == .selection(.area("9")))

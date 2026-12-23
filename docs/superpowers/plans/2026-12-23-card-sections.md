@@ -1,6 +1,6 @@
 # Spotlight card: named sections and a wider card
 
-Status: draft, waiting on the section-style choice below. Nothing built.
+Status: Daniel chose A on 2026-12-23.
 
 From the 2026-12-23 card critique: 9 to 15 unnamed pages, and a narrow
 fixed-width card.
@@ -17,7 +17,7 @@ shows only the names it has pages for.
 | Conditions | flow; daylight, tides, buoy, weather | yes | yes | no | yes |
 | Rules | colour key, rules and sources | yes | yes | yes | yes |
 
-## Section style (open)
+## Section style (A chosen)
 
 - A, recommended: a row of section names under the header. A tap jumps to that
   section; arrows and swipe still turn every page; the dots count only the
@@ -39,9 +39,9 @@ sizes already use the full width.
 2. `SelectionCard.swift`: the section row, per-section dots, the new width.
    Raise the 330 pt height floor in `FishingMapView.swift` by the row's height
    if the Apple Weather mark drops out of view.
-3. UI tests: `SpotlightUITests` reads the page count from the last word of the
-   page label; update it with the label. Add one test that a tap on "Rules"
-   lands on rules and sources.
+3. UI tests: the spoken page label stays "Page x of N" for the whole card, so
+   the existing tests hold. Add one test that a tap on "Rules" lands in the
+   rules section.
 4. Amend the 2026-12-13 spec (anatomy, width).
 
 The shield button stays on every page.

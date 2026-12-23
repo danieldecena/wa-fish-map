@@ -14,11 +14,25 @@ enum CardSubject: Hashable {
     }
 }
 
+/// The named groups a card's pages fall into, in page order.
+enum CardSection: String, CaseIterable {
+    case fishing = "Fishing", spot = "Spot", conditions = "Conditions", rules = "Rules"
+}
+
 /// One page of the card. The card never scrolls through content: it turns pages.
 enum CardPage: Hashable {
     case glance([String], isFirst: Bool)
     case species(String)
     case protectedArea, flow, access, directions, lakeFacts, daylight, tides, buoy, weather, key, rules
+
+    var section: CardSection {
+        switch self {
+        case .glance, .species: .fishing
+        case .protectedArea, .access, .directions, .lakeFacts: .spot
+        case .flow, .daylight, .tides, .buoy, .weather: .conditions
+        case .key, .rules: .rules
+        }
+    }
 
     /// What's biting first, `rowsPerPage` at a time, then a page per species,
     /// then `extras`. The colour key and Rules and sources are always there,

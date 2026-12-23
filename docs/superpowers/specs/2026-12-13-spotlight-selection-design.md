@@ -171,8 +171,9 @@ both replace the detail sheet; the sheet never opens while a selection is lit.
 
 **Size and behaviour**
 
-- Selection card: about 270 pt wide, above the bottom safe area, about a
-  quarter of the screen tall at default text size. Pin tooltip: about 220 pt
+- Selection card: the screen width less 8 pt margins, at most 400 pt (270 pt
+  until 2026-12-23), above the bottom safe area, about a quarter of the screen
+  tall at default text size. Pin tooltip: about 220 pt
   wide and as short as its page allows.
 - It never scrolls and never expands into a sheet. Content that does not fit
   goes on another page.
@@ -183,9 +184,12 @@ both replace the detail sheet; the sheet never opens while a selection is lit.
 - Header: name, one line under it (for example "Admiralty Inlet · 6 piers,
   1 shore site"), a WDFW shield button, close button. The shield takes the
   app's accent, which changes with appearance.
+- Section names under the header (2026-12-23): Fishing, Spot, Conditions,
+  Rules, only those the card has pages for. A tap jumps to the section's first
+  page; the current one is marked.
 - Page area: one page of content.
 - Pager: previous and next arrows, each a 44 pt target, with dots between
-  them. Swiping the page area also turns the page. Arrows wrap.
+  them for the current section's pages. Swiping the page area also turns the page. Arrows wrap.
 - No footer. The shield button is the only standing guidance element: it is
   on every page and jumps to the Rules and sources page.
 

@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// The docked card that replaces the detail sheets: a header, one page at a
-/// time and a pager. Every card ends on Rules and sources, and the shield
-/// button reaches it from any page.
+/// The docked card that replaces the detail sheets: a header, the section names,
+/// one page at a time and a pager. Every card ends on Rules and sources, and the
+/// shield button reaches it from any page.
 struct SelectionCard: View {
     @ObserveInjection var redraw
-    static let width: CGFloat = 270
+    static let maxWidth: CGFloat = 400
 
     let data: CardData
     let guide: FisheryGuide?
@@ -42,6 +42,7 @@ struct SelectionCard: View {
         let current = min(index, pages.count - 1)
         VStack(alignment: .leading, spacing: 6) {
             header(last: pages.count - 1, compact: pages[current] == .rules)
+            sectionRow(pages, current: current)
             // Scrolls only when one page is taller than the card may be, as at
             // the largest text sizes: nothing is ever clipped.
             ViewThatFits(in: .vertical) {
@@ -54,12 +55,11 @@ struct SelectionCard: View {
             .id(current)
             .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
             .clipped()
-            if pages.count > 1 { pager(current: current, count: pages.count) }
+            if pages.count > 1 { pager(pages, current: current) }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .frame(width: isLargeText ? nil : Self.width)
-        .frame(maxWidth: isLargeText ? .infinity : nil)
+        .frame(maxWidth: isLargeText ? .infinity : Self.maxWidth)
         .frame(height: height)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 24).onEnded { drag in
@@ -143,23 +143,53 @@ struct SelectionCard: View {
         .accessibilityIdentifier(id)
     }
 
-    private func pager(current: Int, count: Int) -> some View {
-        HStack {
+    /// A tap jumps to the section's first page.
+    private func sectionRow(_ pages: [CardPage], current: Int) -> some View {
+        HStack(spacing: 16) {
+            ForEach(CardSection.allCases, id: \.self) { section in
+                if let first = pages.firstIndex(where: { $0.section == section }) {
+                    let isCurrent = pages[current].section == section
+                    Button { go(to: first, from: current) } label: {
+                        Text(section.rawValue)
+                            .font(.subheadline.weight(isCurrent ? .semibold : .regular))
+                            // Past this size the four names do not share a line.
+                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                            .foregroundStyle(isCurrent ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+                            .overlay(alignment: .bottom) {
+                                if isCurrent { Capsule().frame(height: 2).offset(y: 5) }
+                            }
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityAddTraits(isCurrent ? .isSelected : [])
+                    .accessibilityIdentifier("cardSection\(section.rawValue)")
+                }
+            }
+        }
+    }
+
+    /// The dots count the current section's pages; VoiceOver hears the whole card's.
+    private func pager(_ pages: [CardPage], current: Int) -> some View {
+        let count = pages.count
+        let inSection = pages.indices.filter { pages[$0].section == pages[current].section }
+        return HStack {
             iconButton("chevron.left", label: "Previous page", id: "cardPreviousButton") {
                 turn(-1, from: current, count: count)
             }
             Spacer()
             Group {
-                if count <= 9 {
+                if inSection.count <= 9 {
                     HStack(spacing: 6) {
-                        ForEach(0..<count, id: \.self) { dot in
+                        ForEach(inSection, id: \.self) { dot in
                             Circle()
                                 .fill(dot == current ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
                                 .frame(width: 6, height: 6)
                         }
                     }
                 } else {
-                    Text("\(current + 1) of \(count)").font(.caption).foregroundStyle(DS.Ink.fineprint)
+                    Text("\(current - inSection[0] + 1) of \(inSection.count)")
+                        .font(.caption).foregroundStyle(DS.Ink.fineprint)
                 }
             }
             .accessibilityElement(children: .ignore)

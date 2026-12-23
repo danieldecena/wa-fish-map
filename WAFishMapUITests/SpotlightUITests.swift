@@ -67,6 +67,22 @@ final class SpotlightUITests: XCTestCase {
         assertGuidanceOnEveryPage(select: "pinInArea:13")
     }
 
+    func testTappingASectionNameJumpsToIt() {
+        let app = launch(select: "area:13")
+        let rules = element(app, "cardSectionRules")
+        guard rules.waitForExistence(timeout: 120) else {
+            XCTFail("No section names on the card. On screen: \(Self.labels(app))")
+            return
+        }
+        XCTAssertFalse(rules.isSelected, "Rules is marked current on the first page.")
+        rules.tap()
+        XCTAssertTrue(element(app, "cardSectionRules").isSelected, "Rules is not marked current after the tap.")
+        // The section starts on the colour key, one page before rules and sources.
+        element(app, "cardNextButton").tap()
+        XCTAssertTrue(element(app, "wdfwLink").waitForExistence(timeout: 10),
+                      "Rules did not lead to the rules page. On screen: \(Self.labels(app))")
+    }
+
     func testAPinInsideALitAreaGetsALabelAndAWayBack() {
         let app = launch(select: "pinInArea:13")
         let label = element(app, "pinTooltip")
