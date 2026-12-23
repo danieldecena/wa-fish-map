@@ -147,6 +147,10 @@ current counts rather than trusting a number written here.
 
 ## Decision log
 
+### 2026-12-23 (TestFlight 1.1 (4))
+- Decided: ship 1.1 (4) from d5a611f to Internal and submit it to beta review for the outside group insideout (Apple showed waiting for review).
+- Checked: the archive build 4 was uploaded from holds no InjectionNext code, and HotSwiftUI only as its release no-op stubs. Not checked against a copy downloaded from Apple.
+
 ### 2026-12-23 (live reload, PR 174)
 - Decided: add InjectionNext 2.0.1 and HotSwiftUI 1.2.5 (exact versions, `Package.resolved` committed) so Debug builds take saved edits without a rebuild. Cost: every build, Xcode Cloud included, now fetches two third-party packages from GitHub.
 - Decided: use InjectionNext's file-watching mode (`--reload`) rather than launching Xcode from the app, because Daniel edits in VS Code and the Xcode route reacts only to a save made in Xcode.

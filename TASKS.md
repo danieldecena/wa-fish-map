@@ -1,11 +1,25 @@
 ## Tasks
+- [ ] [you] Try the spotlight card on your phone
+- [ ] [you] Try live reload from an Xcode opened by InjectionNext
+- [ ] Retake the App Review recording for the card
+- [ ] Check Kingston Public Pier's marine area against WDFW's boundary
+- [ ] Update the spotlight mockup canvas to the 2026-12-13 decisions
+- [ ] Water focus for lakes (needs outlines from NHD or WDFW)
+- [ ] Read the river rules on the live map (a re-verify is running)
+- [ ] Puget Sound river reports: repeat the sourcing pass (spec 2026-10-26-puget-river-reports) when new shop or guide reports appear; a river is added only with a report at most 21 days old (Skagit added 2026-10-26 on the Confluence Fly Shop's Oct 10 report; replace it when a fresher one appears). First pass: docs/research/2026-10-26-puget-river-reports.md. Last pass 2026-12-23 (docs/research/2026-12-23-river-reports.md): next, on or about Jan 1, drop or mark release-only the Lower Columbia coho rating.
+- [ ] River rules: re-read before Mar 15, 2027 (Wind and Drano winter rows end); add the Apr 1 rules
+
+#### Design critique 2026-10-26
+
+- [ ] Fishing Year: source pink once WDFW sets 2027 odd-year seasons (Apr 2027)
+
+## Completed
+
+### 2026-12-23 — cleared from Active
 - [x] Depth shading layer (version 50)
 - [x] Water focus for marine areas (version 49)
 - [x] [you] Review and merge PR 163 (includes 162)
-- [ ] [you] Try the spotlight card on your phone
-- [ ] [you] Try live reload from an Xcode opened by InjectionNext
 - [x] Confirm live reload for edits saved in VS Code -- seen on simulator, 2026-12-23
-- [ ] Retake the App Review recording for the card
 - [x] [you] Decide: show pins in the statewide view now heat is hidden -- yes, 2026-12-23
 - [x] Check the statewide pins on the simulator, then open the pull request
 - [x] Run the UI test suite on PR 162 (19 run, 16 pass, 3 skipped, 0 fail)
@@ -14,25 +28,13 @@
 - [x] Spotlight: build plan Tasks 1-19 (iPad left out)
 - [x] Reshoot App Store screenshots (no Heat, no bottom card) -- 8c9e8ce
 - [x] Fix sheet title bleed-through (sheets removed)
-- [ ] Check Kingston Public Pier's marine area against WDFW's boundary
-- [ ] Update the spotlight mockup canvas to the 2026-12-13 decisions
-- [ ] Water focus for lakes (needs outlines from NHD or WDFW)
-- [ ] Read the river rules on the live map (a re-verify is running)
-- [ ] Puget Sound river reports: repeat the sourcing pass (spec 2026-10-26-puget-river-reports) when new shop or guide reports appear; a river is added only with a report at most 21 days old (Skagit added 2026-10-26 on the Confluence Fly Shop's Oct 10 report; replace it when a fresher one appears). First pass: docs/research/2026-10-26-puget-river-reports.md. Last pass 2026-12-23 (docs/research/2026-12-23-river-reports.md): next, on or about Jan 1, drop or mark release-only the Lower Columbia coho rating.
 - [x] River rules: Skagit and Wind River re-read Nov 14
 - [x] River rules: Skagit after Nov 15, no season listed
 - [x] River rules: re-read Columbia, Drano, Kalama (lapsed) Nov 17
 - [x] River rules: re-read every report river before Dec 31 (Dec 11, for Jan 1)
 - [x] [you] Merge the Dec 11 river rules PR and say when to publish river-rules.js -- PR 158, map v62
-- [ ] River rules: re-read before Mar 15, 2027 (Wind and Drano winter rows end); add the Apr 1 rules
-
-#### Design critique 2026-10-26
-
 - [x] Retake the App Store screenshots in daylight
 - [x] [you] Upload docs/app-store/screenshots/asc-6.5 to the ASC 6.5" slot -- 1.1 draft, 2026-12-23
-- [ ] Fishing Year: source pink once WDFW sets 2027 odd-year seasons (Apr 2027)
-
-## Completed
 - [x] [you] Run the pin device script on the iPhone
 - [x] [you] Observe pin VoiceOver labels on device
 - [x] Settle whether PinVoiceOverProbe still fails -- ab1aea4
