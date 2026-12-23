@@ -138,7 +138,7 @@
 
 ## Next Up
 
-- Spotlight card: try it on a real phone, then retake the App Store screenshots and review recording.
+- Spotlight card: the build with PR 178 is on the iPhone and needs trying (taps, Apple Weather, outdoor legibility), then retake the App Store screenshots and review recording.
 - River rules: re-read Dec 11 for Jan 1 (PR open, not yet published). Next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
 - Water focus for lakes needs lake outlines (NHD or WDFW) before any work starts.
 
@@ -168,6 +168,8 @@ current counts rather than trusting a number written here.
 - Decided: a river card says "Water flow: ..." in words and no longer shows a rating badge, which read as a fishing rating.
 - Still open from the critique: 9 to 15 unnamed pages, the narrow fixed-size card, the shield icon reading as a warning. Figma's `ink.fineprint` variable is now behind the app, and it has no `ink.link`.
 - Decided: card links and buttons use a new `DS.Ink.link` (a darker or lighter accent), because the accent measured 3.2 to 4.3:1 there. The app-wide accent is unchanged.
+- Result: merged as PR 178 and installed on the iPhone. The rules link measured 5.4:1 light and 6.1:1 dark; an independent check passed the first two fixes. The tide station link was not looked at after the colour change.
+- Also open from the critique: nothing explains a "Good" pin over a "Prime" row, the tapped-spot label covers the area tag, badges at the largest text sizes read as belonging to the fish above, and the page dots are faint.
 
 ### 2026-12-23 (catch reports re-checked, Dec 19 report)
 - Pass recorded in `docs/research/2026-12-23-river-reports.md`: Lower Columbia coho Slow and Kalama coho Fair (was Good), both from The Guide's Forecast of Dec 19. Cowlitz keeps its Dec 5 Slow until Dec 26. Every other river is gray. Fair is an editorial reading of "a few nice late-run coho".
