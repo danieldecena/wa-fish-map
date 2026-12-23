@@ -22,7 +22,8 @@ test('viewOf keeps the colours the published page showed on 2026-10-18', () => {
     // Changed on purpose on 2026-11-17 from The Guide's Forecast of Nov 7 and Nov 14: Cowlitz coho slow, Lewis coho fair, Klickitat coho fair.
     cowlitz:   { all: ['slow', 'coho', false],     coho: ['slow', 'coho', false],  chinook: ['fair', 'chinook', true] },
     // Changed on purpose on 2026-12-11 from The Guide's Forecast of Nov 21 and Dec 5: Lower Columbia coho slow, Klickitat coho good.
-    columbia:  { all: ['slow', 'coho', false],     coho: ['slow', 'coho', false],  chinook: ['fair', 'chinook', true] },
+    // Changed on purpose on 2026-12-23: the undated, unsourced Lower Columbia Chinook line was removed.
+    columbia:  { all: ['slow', 'coho', false],     coho: ['slow', 'coho', false],  chinook: ['unrated', null, false] },
     lewis:     { all: ['fair', 'coho', false],     coho: ['fair', 'coho', false],  chinook: ['fair', 'chinook', false] },
     // Wind changed on purpose on 2026-10-31: both species are release only from Nov 1 (pamphlet: release all salmon).
     wind:      { all: ['good', 'coho', true],      coho: ['good', 'coho', true],   chinook: ['fair', 'chinook', true] },
@@ -106,13 +107,13 @@ test('dates: format, age words, future dates, invalid input', () => {
 });
 
 test('latestReport is the newest dated report and ignores undated ones', () => {
-  assert.equal(R.latestReport(R.SITES), '2026-12-05');
+  assert.equal(R.latestReport(R.SITES), '2026-12-19');
   assert.equal(R.latestReport([{ id: 'x', name: 'X', reports: { 'Coho Salmon': { r: 'fair', asOf: null, d: '' } } }]), null);
 });
 
 test('staleNotice appears only when the newest report is older than 7 days', () => {
-  assert.equal(R.staleNotice(R.SITES, '2026-12-12'), null); // 7 days
-  assert.match(R.staleNotice(R.SITES, '2026-12-14'), /9 days old \(Dec 5\)/);
+  assert.equal(R.staleNotice(R.SITES, '2026-12-26'), null); // 7 days
+  assert.match(R.staleNotice(R.SITES, '2026-12-28'), /9 days old \(Dec 19\)/);
   assert.equal(R.staleNotice([{ id: 'x', name: 'X' }], TODAY), null); // nothing dated, nothing to claim
 });
 
@@ -120,8 +121,9 @@ test('rankSites: retainable first, fresh before stale, then rating, then name', 
   const ids = f => R.rankSites(R.SITES, F[f], TODAY).map(e => e.site.id);
   // Cowlitz (slow) ranks below the good and fair rivers; Skagit and Washougal have no report and go last of the retainable sites
   // (2026-11-17); Wind is release only (2026-10-31), so it ranks after every retainable site.
-  assert.deepEqual(ids('all'), ['drano', 'kalama', 'klickitat', 'lewis', 'cowlitz', 'columbia', 'skagit', 'washougal', 'wind']);
-  assert.deepEqual(ids('chinook'), ['drano', 'klickitat', 'lewis', 'kalama', 'skagit', 'washougal', 'cowlitz', 'columbia', 'wind']);
+  // Kalama moved from good to fair on 2026-12-23; the Lower Columbia has had no Chinook line since then, so it sorts with the unrated.
+  assert.deepEqual(ids('all'), ['drano', 'klickitat', 'kalama', 'lewis', 'cowlitz', 'columbia', 'skagit', 'washougal', 'wind']);
+  assert.deepEqual(ids('chinook'), ['drano', 'klickitat', 'lewis', 'kalama', 'columbia', 'skagit', 'washougal', 'cowlitz', 'wind']);
 });
 
 test('ratingWord carries the release-only caveat as text', () => {
@@ -184,8 +186,8 @@ test('missingNote speaks only when a chosen species has no report on that water'
 // 2026-10-31 dropped Wind and Drano coho (replaced by sourced reports) and the Klickitat
 // pair and Drano Chinook (their Oct 15 wording matched The Guide's Forecast word for word).
 // 2026-11-17 dropped Cowlitz and Lewis coho (replaced by sourced reports of Nov 14).
-const LEGACY = new Set(['cowlitz/Chinook Salmon', 'columbia/Coho Salmon', 'columbia/Chinook Salmon',
-  'lewis/Chinook Salmon', 'wind/Chinook Salmon']);
+// 2026-12-23 dropped the Lower Columbia Chinook line itself: it had no date or source.
+const LEGACY = new Set(['cowlitz/Chinook Salmon', 'columbia/Coho Salmon', 'lewis/Chinook Salmon', 'wind/Chinook Salmon']);
 
 test('every report added after the species change names its source', () => {
   for (const s of R.SITES) {

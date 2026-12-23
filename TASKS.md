@@ -15,7 +15,7 @@
 - [ ] Update the spotlight mockup canvas to the 2026-12-13 decisions
 - [ ] Water focus for lakes (needs outlines from NHD or WDFW)
 - [ ] Read the river rules on the live map (a re-verify is running)
-- [ ] Puget Sound river reports: repeat the sourcing pass (spec 2026-10-26-puget-river-reports) when new shop or guide reports appear; a river is added only with a report at most 21 days old (Skagit added 2026-10-26 on the Confluence Fly Shop's Oct 10 report; replace it when a fresher one appears). First pass: docs/research/2026-10-26-puget-river-reports.md. Last pass 2026-12-11 (docs/research/2026-12-11-river-reports.md; reports now lapse after 21 days, so repeat before the Dec 5 ratings pass Dec 26): next, the Confluence November report and the Thursday Guide’s Forecast summary.
+- [ ] Puget Sound river reports: repeat the sourcing pass (spec 2026-10-26-puget-river-reports) when new shop or guide reports appear; a river is added only with a report at most 21 days old (Skagit added 2026-10-26 on the Confluence Fly Shop's Oct 10 report; replace it when a fresher one appears). First pass: docs/research/2026-10-26-puget-river-reports.md. Last pass 2026-12-23 (docs/research/2026-12-23-river-reports.md): next, on or about Jan 1, drop or mark release-only the Lower Columbia coho rating.
 - [x] River rules: Skagit and Wind River re-read Nov 14
 - [x] River rules: Skagit after Nov 15, no season listed
 - [x] River rules: re-read Columbia, Drano, Kalama (lapsed) Nov 17
