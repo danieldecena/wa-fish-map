@@ -2,6 +2,7 @@ import SwiftUI
 
 /// High/low tide table for the nearest NOAA station. Marine sites only; inland is empty.
 struct TidePredictionsView: View {
+    @ObserveInjection var redraw
     let coordinate: LonLat
     let planDate: Date
     let isMarine: Bool

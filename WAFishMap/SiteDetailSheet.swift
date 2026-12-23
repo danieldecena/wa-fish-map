@@ -3,6 +3,7 @@ import SwiftUI
 /// Small colored capsule showing the rating. `nil` renders neutral gray — used for
 /// spots with no curated season data yet.
 struct RatingBadge: View {
+    @ObserveInjection var redraw
     let rating: FishingRating?
 
     private var color: Color { rating?.color ?? DS.Rating.unrated }
@@ -46,6 +47,7 @@ struct RatingBadge: View {
 /// measured about 3.3:1. Primary ink on a light wash, with the stroke carrying
 /// the shape.
 struct ClosedBadge: View {
+    @ObserveInjection var redraw
     static let labelColor: Color = .primary
     static let fill: Color = .gray
     static let washOpacity = 0.2
@@ -65,6 +67,7 @@ struct ClosedBadge: View {
 /// link, not `MKMapItem`: its coordinate initializer is iOS 26 only and the
 /// placemark one is deprecated there, while this app targets iOS 18.
 struct DirectionsButton: View {
+    @ObserveInjection var redraw
     let name: String
     let coordinate: LonLat
 
@@ -103,6 +106,7 @@ struct DirectionsButton: View {
 
 /// Compact color key for the marker ratings.
 struct RatingLegend: View {
+    @ObserveInjection var redraw
     var body: some View {
         // One row where it fits; two on the narrow card.
         ViewThatFits(in: .horizontal) {
@@ -146,6 +150,7 @@ struct RatingLegend: View {
 /// `unavailable` gets its own row: a spot whose MPA check never ran must not
 /// render identically to one that came back clear.
 struct ProtectedAreaSection: View {
+    @ObserveInjection var redraw
     let check: ProtectedAreaCheck
 
     var body: some View {
@@ -183,6 +188,7 @@ struct ProtectedAreaSection: View {
 /// per-lake data, so it is true of the whole lake and bypasses the scoped notes
 /// in `fisheries.json`.
 struct LakeFactsSection: View {
+    @ObserveInjection var redraw
     let lake: Lake
 
     var body: some View {

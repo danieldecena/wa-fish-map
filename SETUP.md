@@ -86,6 +86,32 @@ rm -rf /tmp/wafishmap-dd ~/Library/Developer/Xcode/DerivedData/WAFishMap-*
 scripts/run_sim.sh
 ```
 
+## Live reload (InjectionNext)
+
+Debug builds can take a saved function body without a relaunch, from any editor.
+Release builds contain none of it.
+
+1. Install [InjectionNext](https://github.com/johnno1962/InjectionNext/releases)
+   2.0.1 in `/Applications`.
+2. Run `scripts/run_sim.sh --reload`. It builds into
+   `~/Library/Developer/Xcode/DerivedData/WAFishMap-reload` (InjectionNext reads
+   build logs there), opens InjectionNext in the background, and tells the app
+   where the project is.
+3. Edit inside a function or a view's `body` and save, in VS Code or anywhere.
+   The app updates in a second or two, without restarting.
+
+Seen working 2026-12-23: a banner string edited by `sed` showed on the
+simulator with the app's process id unchanged.
+
+A view repaints only if it declares `@ObserveInjection var redraw`. Adding or
+renaming stored properties and changing signatures still needs a rebuild. A git
+operation during a session (branch switch, merge) pauses reloading until the app
+is relaunched.
+
+The other way: quit Xcode, open InjectionNext, choose **Launch Xcode** from its
+menu bar icon, and run from that Xcode. Then only a save made in Xcode (Cmd+S)
+reloads. That route has not been tried end to end.
+
 ## Signing (device only)
 
 Set **Signing & Capabilities → Team** on the WAFishMap target. Simulator builds

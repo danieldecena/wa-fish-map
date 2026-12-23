@@ -6,6 +6,11 @@
 	objectVersion = 90;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A10000000000000000000053 /* InjectionNext in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000052 /* InjectionNext */; };
+		A10000000000000000000056 /* HotSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000055 /* HotSwiftUI */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		A10000000000000000000010 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -51,6 +56,8 @@
 		A1000000000000000000000B /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				A10000000000000000000053 /* InjectionNext in Frameworks */,
+				A10000000000000000000056 /* HotSwiftUI in Frameworks */,
 			);
 		};
 		A1000000000000000000000E /* Frameworks */ = {
@@ -103,6 +110,10 @@
 				A10000000000000000000004 /* WAFishMap */,
 			);
 			name = WAFishMap;
+			packageProductDependencies = (
+				A10000000000000000000052 /* InjectionNext */,
+				A10000000000000000000055 /* HotSwiftUI */,
+			);
 			productName = WAFishMap;
 			productReference = A10000000000000000000006 /* WAFishMap.app */;
 			productType = "com.apple.product-type.application";
@@ -181,6 +192,10 @@
 			);
 			mainGroup = A10000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A10000000000000000000051 /* XCRemoteSwiftPackageReference "InjectionNext" */,
+				A10000000000000000000054 /* XCRemoteSwiftPackageReference "HotSwiftUI" */,
+			);
 			preferredProjectObjectVersion = 90;
 			productRefGroup = A10000000000000000000003 /* Products */;
 			projectDirPath = "";
@@ -374,6 +389,7 @@
 				CODE_SIGN_ENTITLEMENTS = WAFishMap/WAFishMap.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				EMIT_FRONTEND_COMMAND_LINES = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "WA Fish Map";
@@ -389,6 +405,11 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-Xlinker",
+					"-interposable",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.danieldecena.WAFishMap;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -566,6 +587,38 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A10000000000000000000051 /* XCRemoteSwiftPackageReference "InjectionNext" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/johnno1962/InjectionNext";
+			requirement = {
+				kind = exactVersion;
+				version = 2.0.1;
+			};
+		};
+		A10000000000000000000054 /* XCRemoteSwiftPackageReference "HotSwiftUI" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/johnno1962/HotSwiftUI";
+			requirement = {
+				kind = exactVersion;
+				version = 1.2.5;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A10000000000000000000052 /* InjectionNext */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000051 /* XCRemoteSwiftPackageReference "InjectionNext" */;
+			productName = InjectionNext;
+		};
+		A10000000000000000000055 /* HotSwiftUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000054 /* XCRemoteSwiftPackageReference "HotSwiftUI" */;
+			productName = HotSwiftUI;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A10000000000000000000001 /* Project object */;
 }

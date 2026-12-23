@@ -3,6 +3,7 @@ import SwiftUI
 /// A river's live flow and temperature against its own history. Observations
 /// with timestamps, never a claim that the river is open.
 struct RiverConditionsView: View {
+    @ObserveInjection var redraw
     let river: River
     let stats: RiverFlowStats?
     let flow: RiverFlow?

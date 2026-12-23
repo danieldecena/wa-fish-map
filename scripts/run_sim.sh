@@ -20,6 +20,7 @@ DERIVED="${WAFISHMAP_DERIVED_DATA:-/tmp/wafishmap-dd}"
 location="47.29,-122.52"
 device=""
 shot=""
+reload=""
 
 # Check if we are testing or building
 ACTION="build"
@@ -37,6 +38,7 @@ usage: scripts/run_sim.sh [test] [options]
   -l, --location <lat,lon>  simulated GPS fix (default: 47.29,-122.52, Area 11)
       --no-location         skip the fix; app stays on statewide auto-fit
   -s, --shot <path>         screenshot after launch
+      --reload              live reload: saves in any editor update the app
   -h, --help                this
 
 env: WAFISHMAP_DERIVED_DATA overrides the build directory.
@@ -54,10 +56,21 @@ while [[ $# -gt 0 ]]; do
     -l|--location) location="$2"; shift 2 ;;
     --no-location) location=""; shift ;;
     -s|--shot)     shot="$2"; shift 2 ;;
+    --reload)      reload=1; shift ;;
     -h|--help)     usage; exit 0 ;;
     *) echo "[x]  unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
+
+if [[ -n "$reload" ]]; then
+  [[ "$ACTION" == "build" ]] || { echo "[x]  --reload does not go with test" >&2; exit 2; }
+  [[ -d /Applications/InjectionNext.app ]] || { echo "[x]  --reload needs InjectionNext in /Applications (see SETUP.md)" >&2; exit 1; }
+  # InjectionNext reads build logs under ~/Library/Developer to learn how to
+  # recompile a file, so /tmp will not do; its own folder keeps Xcode's build apart.
+  DERIVED="$HOME/Library/Developer/Xcode/DerivedData/WAFishMap-reload"
+  export SIMCTL_CHILD_INJECTION_PROJECT_ROOT="$ROOT"
+  open -g /Applications/InjectionNext.app
+fi
 
 # --- resolve a device -------------------------------------------------------
 
@@ -172,7 +185,8 @@ if [[ -n "$location" ]]; then
   fi
 fi
 
-xcrun simctl launch "$udid" "$BUNDLE_ID" >/dev/null
+# A running copy would keep the old build and the old environment.
+xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE_ID" >/dev/null
 echo "[ok] launched"
 
 if [[ -n "$shot" ]]; then

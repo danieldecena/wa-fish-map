@@ -3,6 +3,8 @@
 - [x] Water focus for marine areas (version 49)
 - [x] [you] Review and merge PR 163 (includes 162)
 - [ ] [you] Try the spotlight card on your phone
+- [ ] [you] Try live reload from an Xcode opened by InjectionNext
+- [x] Confirm live reload for edits saved in VS Code -- seen on simulator, 2026-12-23
 - [ ] Retake the App Review recording for the card
 - [x] [you] Decide: show pins in the statewide view now heat is hidden -- yes, 2026-12-23
 - [x] Check the statewide pins on the simulator, then open the pull request
@@ -270,17 +272,17 @@
 
 <!-- resume-footer -->
 ---
-Plan approved 2026-10-30 17:24.
-Plan file: docs/superpowers/plans/serialized-enchanting-backus.md
+Plan approved 2026-12-23 02:46.
+Plan file: docs/superpowers/plans/confirm-sorted-unicorn-of-8b31172a-96a5-467e-ad6e-30e76101674c.md
 
-Sessions start in "default" mode (permissions.defaultMode in
+Sessions start in "auto" mode (permissions.defaultMode in
 ~/.claude/settings.json). Bypass is reachable in the Shift+Tab cycle only
 when launched via `cb` (--allow-dangerously-skip-permissions); `yolo`
 (--dangerously-skip-permissions) starts in bypass outright.
 
 Only if Claude Code actually closed:
 
-    claude --resume d589e9e9-b907-4b8b-8989-afb514f176c3
+    claude --resume 8b31172a-96a5-467e-ad6e-30e76101674c
 
 (`-c` resumes the most recent session; bare `--resume` opens a searchable picker.)
 <!-- /resume-footer -->
