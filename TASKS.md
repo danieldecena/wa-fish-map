@@ -26,7 +26,7 @@
 #### Design critique 2026-10-26
 
 - [x] Retake the App Store screenshots in daylight
-- [ ] [you] Upload docs/app-store/screenshots/asc-6.5 to the ASC 6.5" slot
+- [x] [you] Upload docs/app-store/screenshots/asc-6.5 to the ASC 6.5" slot -- 1.1 draft, 2026-12-23
 - [ ] Fishing Year: source pink once WDFW sets 2027 odd-year seasons (Apr 2027)
 
 ## Completed
