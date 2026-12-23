@@ -9,15 +9,15 @@ const between = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); a
 const focusCss = between('<style id="focus-css">', '</style>');
 
 test('marine focus: the focus state gains a kind and both kinds share one set of rules', () => {
-  assert.match(html, /var wf = null;[^\n]*\{ kind: 'river' \| 'area', id, rep, ids, list, prev \}/);
+  assert.match(html, /var wf = null;[^\n]*\{ kind: 'river' \| 'area' \| 'lake', id, rep, ids, list, prev \}/);
   const enter = between('function enterWater(id, rep, defer, kind) {', 'var fhl = null;');
   assert.match(enter, /kind = kind \|\| 'river';/);
   assert.match(enter, /if \(first\) wf = \{ prev: \{ s: v\.s, tx: v\.tx, ty: v\.ty \}, need: false \};/, 'the camera is stored once, whichever kind comes first');
-  assert.match(enter, /area \? areaSites\(id\) : waterSites\(id\)/);
+  assert.match(enter, /area \? areaSites\(id\) : lake \? lakeSites\(id\) : waterSites\(id\)/);
   assert.match(enter, /'Focused on ' \+ areaName\(id\) \+ ', ' \+ areaTitle\(id\) \+ ', ' \+ \(n === 0 \? 'no piers or launches' : n === 1 \? '1 pier or launch' : n \+ ' piers and launches'\) \+ '\. Press Escape to leave\.'/);
   // Leaving, the sharp layer and the marks are the same code for both kinds.
   assert.match(between('function leaveWater(restore) {', 'var focusMarked'), /rsel\.style\.display = 'none'; asel\.style\.display = 'none';/);
-  assert.match(html, /function wfName\(w\) \{ return w\.kind === 'area' \? areaName\(w\.id\) : TAPBY\[w\.id\]\.name; \}/);
+  assert.match(html, /function wfName\(w\) \{ return w\.kind === 'area' \? areaName\(w\.id\) : w\.kind === 'lake' \? LBY\[w\.id\]\.name : TAPBY\[w\.id\]\.name; \}/);
   assert.match(html, /function backToWater\(\) \{[\s\S]*?if \(wf\.kind === 'area'\) openArea\(id\);[\s\S]*?fitWater\(\);/);
 });
 
@@ -28,8 +28,8 @@ test('marine focus: a tap on open water opens the area, under every marker and r
   assert.match(code, /el\('path', \{ d: ABY\[id\]\.d, 'data-area': id \}, atap\)/);
   assert.match(code, /abox\(MARINE_AREAS\[b\]\) - abox\(MARINE_AREAS\[a\]\)/, 'larger outlines first, so the smaller one is on top where two overlap');
   assert.ok(html.indexOf("var ABY = {};") > html.indexOf("Object.keys(D.base).forEach") && html.indexOf("var ABY = {};") < html.indexOf("var rtap = el('g', { id: 'rtap' }, vp);"), 'rivers drawn first, river hit paths after');
-  assert.match(focusCss, /#atap path \{ fill: transparent; fill-rule: evenodd; pointer-events: fill; \}/);
-  assert.match(focusCss, /#map:not\(\.drag\) #atap path \{ cursor: pointer; \}/);
+  assert.match(focusCss, /#atap path, #ltap path \{ fill: transparent; fill-rule: evenodd; pointer-events: fill; \}/);
+  assert.match(focusCss, /#map:not\(\.drag\) #atap path, #map:not\(\.drag\) #ltap path \{ cursor: pointer; \}/);
   // tap(): markers and pins first, then the rivers, then the water, then the empty-map close.
   const tap = between('function tap(tgt, cx, cy) {', 'function zoomToCluster');
   const at = k => tap.indexOf(k);
@@ -47,13 +47,13 @@ test('marine focus: a pier, launch or shore site of an area enters the focus and
   assert.match(os, /if \(aid\) \{ render\(\); enterWater\(aid, null, false, 'area'\); syncLink\(\); return; \}/);
   const oa = between('function openAccess(id) {', '/* ---- Seasons layer');
   assert.match(oa, /aid = !wid \? areaOfSite\(id\) : null/);
-  assert.match(oa, /if \(!wid && !aid\) leaveWater\(false\);/, 'moving between sites of one area never leaves and re-enters, so the stored camera is kept');
+  assert.match(oa, /if \(!wid && !aid && !lid\) leaveWater\(false\);/, 'moving between sites of one area never leaves and re-enters, so the stored camera is kept');
   assert.match(oa, /else if \(aid\) enterWater\(aid, null, false, 'area'\);/);
   // The site's sheets carry the way back and the other sites of the area.
   assert.match(between('function fillTypical(id) {', 'function riverRulesHtml'), /wfBackHtml\(id\) \+ head[\s\S]*creelSiteHtml\(id\) \+ areaSitesHtml\(id\)/);
   assert.match(between('function fillAccess(id) {', 'function openAccess'), /wfBackHtml\(id\)[\s\S]*creelSiteHtml\(t\.id\) \+ areaSitesHtml\(t\.id\)/);
   const as = between('function areaSitesHtml(id) {', 'function wfBackHtml');
-  assert.match(as, /<h3>In ' \+ esc\(areaName\(wf\.id\)\) \+ '<\/h3>/);
+  assert.match(as, /\(wf\.kind === 'lake' \? 'On ' : 'In '\) \+ esc\(wfName\(wf\)\) \+ '<\/h3>/);
   assert.match(as, /siteRowsHtml\(wf\.list, id\)/, 'the open site is left out of the list');
 });
 
@@ -101,14 +101,14 @@ test('marine focus: the outline is accent on a halo over a very faint fill, in t
   assert.match(focusCss, /#asel \.line \{[^}]*stroke: var\(--wf-area-line\)/);
   const fill = +/--wf-area-fill: rgba\(\d+,\d+,\d+,([\d.]+)\)/.exec(focusCss)[1];
   assert.ok(fill > 0 && fill <= 0.12, `a very faint fill (${fill})`);
-  const area = focusCss.slice(focusCss.indexOf('#atap path'), focusCss.indexOf('.wfback'));
+  const area = focusCss.slice(focusCss.indexOf('#atap path,'), focusCss.indexOf('.wfback'));
   assert.doesNotMatch(area, /var\(--(prime|good|fair|slow|unrated)\)/, 'no rating colour');
   // It shares the dim, blur, reduced-motion and reduced-transparency rules of river focus: nothing area-specific changes a filter or a transition.
   assert.doesNotMatch(focusCss, /#asel[^{]*\{[^}]*(filter|transition)/);
 });
 
 test('marine focus: in focus a site may keep its name before its word, and focused labels are placed first', () => {
-  assert.match(html, /if \(typ\) \{\s*pn\.cands = \[tLabel\(p\.s\), tShort\(p\.s\)\];[^}]*if \(wf && wf\.kind === 'area' && wf\.ids\[p\.s\.id\]\) pn\.cands = \[tLabel\(p\.s\), p\.s\.name, tShort\(p\.s\)\];\s*\}\s*else pn\.cands = \[spLabel/, 'the Spawning label branch is still an else of the Typical one');
+  assert.match(html, /if \(typ\) \{\s*pn\.cands = \[tLabel\(p\.s\), tShort\(p\.s\)\];[^}]*if \(wf && wf\.kind !== 'river' && wf\.ids\[p\.s\.id\]\) pn\.cands = \[tLabel\(p\.s\), p\.s\.name, tShort\(p\.s\)\];\s*\}\s*else pn\.cands = \[spLabel/, 'the Spawning label branch is still an else of the Typical one');
   assert.match(html, /\(!!wf && !!wf\.ids\[b\[0\]\.s\.id\]\) - \(!!wf && !!wf\.ids\[a\[0\]\.s\.id\]\)/);
 });
 

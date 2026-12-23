@@ -376,7 +376,7 @@ for (const [w, h, lo, hi] of [[1024, 768, 380, 380], [1440, 900, 480, 500], [192
   await lctx.close();
 }
 // Tapping a site in Typical season zooms to a neighbourhood (at most 3 times the state fit, it was 5), keeps its neighbours in frame and the pin left of the sheet.
-// A freshwater lake here: a pier or launch inside a marine area fits the whole area instead (see "Marine area focus" below).
+// A launch with no lake outline here: inside a marine area or on an outlined lake the whole water fits instead (see the focus checks below).
 {
   const zctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const zp = await zctx.newPage();
@@ -384,7 +384,7 @@ for (const [w, h, lo, hi] of [[1024, 768, 380, 380], [1440, 900, 480, 500], [192
   await zp.goto(base + '/index.html?mode=typical&today=' + today, { waitUntil: 'networkidle' });
   await zp.waitForTimeout(700);
   const home = await scaleOf();
-  await zp.goto(base + '/index.html?mode=typical&site=lake-alice&today=' + today, { waitUntil: 'networkidle' });
+  await zp.goto(base + '/index.html?mode=typical&site=lake-geneva&today=' + today, { waitUntil: 'networkidle' });
   await zp.waitForTimeout(900);
   const zoomed = await scaleOf();
   const ratio = home && zoomed ? zoomed / home : null;
@@ -824,10 +824,18 @@ for (const [w, h] of [[390, 844], [1280, 800]]) {
       check(dl.kind === 'area' && dl.title === 'Les Davis Pier' && inside(dg) && /[?&]site=les-davis-pier(&|$)/.test(await ap.evaluate(() => location.search)) && !/river=/.test(await ap.evaluate(() => location.search)), `marine ${w}px: ?mode=typical&site=les-davis-pier opens in area focus, fits the area and keeps the link (${dl.kind})`);
       // A freshwater site does not enter area focus; a river tap still enters river focus.
       await ap.goto(base + '/index.html?today=' + today, { waitUntil: 'networkidle' });
-      const fresh = await ap.evaluate(() => { const used = new Set(Object.keys(RIVERTAP.siteRiver)); return TypicalData.sites.filter(s => s.area === null && s.county === 'King' && !used.has(s.id) && s.kind !== 'pier').map(s => s.id)[0]; });
+      const fresh = await ap.evaluate(() => { const used = new Set(Object.keys(RIVERTAP.siteRiver)); return TypicalData.sites.filter(s => s.area === null && s.county === 'King' && !used.has(s.id) && !LAKE_OUTLINES.siteLake[s.id] && s.kind !== 'pier').map(s => s.id)[0]; });
       const tf = (await tapSite(ap, fresh)) > 0;
       const f1 = await areaState(ap), f2 = await ap.evaluate(() => document.getElementById('app').classList.contains('focus-water'));
       check(tf && f1.kind === null && !f2 && f1.title.length > 0 && await ap.evaluate(() => document.getElementById('sheet').classList.contains('open')), `marine ${w}px: tapping a freshwater site (${fresh}) opens its sheet and does not enter area focus (${f1.kind}; ${f1.title})`);
+      // A launch on an outlined lake fits that lake, and its sheet offers the way back to the lake's card.
+      await ap.goto(base + '/index.html?mode=typical&site=cow-lake&today=' + today, { waitUntil: 'networkidle' });
+      await ap.waitForTimeout(1300);
+      const lk = await areaState(ap);
+      check(lk.kind === 'lake' && lk.title === 'Cow Lake' && await ap.evaluate(() => !!document.querySelector('#sbody [data-wfback]')), `lake ${w}px: a launch on a lake enters lake focus (${lk.kind}; ${lk.title})`);
+      await ap.evaluate(() => document.querySelector('#sbody [data-wfback]').click());
+      await ap.waitForTimeout(900);
+      check(await ap.evaluate(() => document.getElementById('app').dataset.focus === 'lake' && /199 acres/.test(document.getElementById('sbody').textContent) && !!document.querySelector('#sbody [data-wfsite="cow-lake"]') && !!document.querySelector('#sbody a[href*="wdfw.wa.gov"]')), `lake ${w}px: "Back to Cow Lake" shows the lake's card with its launch and the WDFW link`);
       await ap.goto(base + '/index.html?today=' + today, { waitUntil: 'networkidle' });
       await tapRiver(ap, 'cowlitz-river');
       const rv = await state(ap), rk = await areaState(ap);

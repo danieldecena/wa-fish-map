@@ -141,12 +141,18 @@
 
 - Spotlight card: retake the App Store screenshots and review recording for the next version; 1.1 in App Review has the old card.
 - River rules: next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
-- Water focus for lakes needs lake outlines (NHD or WDFW) before any work starts.
+- Water focus for lakes is built (branch `lake-water-focus`): publish the map once Daniel says so.
 
 Everything else open lives in `TASKS.md`; run `~/bin/tasks-box.sh` for the
 current counts rather than trusting a number written here.
 
 ## Decision log
+
+### 2026-12-23 (water focus for lakes, web map)
+- Built on branch `lake-water-focus`, not published: 190 of the 191 lakes with a launch, shore site or pier now focus like marine areas do (198 sites). The one left out is a 0.2 acre hatchery creek in Grant County.
+- Decided (mine): only lakes with a site on the map get outlines, not all 653; a small lake stays small because the camera stops at the map's closest zoom.
+- Source: USGS NHD, read from the statewide download. The USGS query service timed out (504s) partway and was dropped; WDFW publishes lakes as points only.
+- Checks: 267 Node tests, 445 page checks, 8 builder tests; lake focus screenshotted at 390 px, light only. Not checked: dark, a real phone.
 
 ### 2026-12-23 (late location fix pulled the map off an open card)
 - Real for a pin card: a pin already in view moves nothing, so a fix arriving later eased the camera away. Lake fits held. A fix now leaves the map alone while a card is open.

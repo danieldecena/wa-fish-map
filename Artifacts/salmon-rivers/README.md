@@ -213,7 +213,9 @@ Tapping a river (any of the 434 in `rivers-tap.js`), a report pin or list row on
 
 The river's card (the report sheet for a report river, the river sheet for any other) gets "Access on this river (N)": the launches and shore sites `siteRiver` maps to it, each a button with its kind (and its rating word in Typical season only). A launch sheet opened this way, or by tapping the launch, offers "Back to <river>". Moving between the river and its launches keeps the focus and the camera; the camera from before the first focus is stored once and eased back to on Done, Escape or a tap on empty map. The river length (`lengthKm`) is in the card's header line. The live region `#wfsay` says "Focused on <river>, N access sites. Press Escape to leave." and "Left focus on <river>.". While a river is in focus the pan limit lets the ground under the sheet pass the state border, so a river on the south or east edge can be lifted clear of a phone's sheet.
 
-Links: `?river=<id>` (a report site id or a river id) opens in focus; no URL key was added. Not built: lakes, bays and marine areas (the page has no outlines for them; see the PR for what each would need).
+Links: `?river=<id>` (a report site id or a river id) opens in focus; no URL key was added. Marine areas (`marine-areas.js`) and lakes use the same focus; bays are not built.
+
+**Lakes (2026-12-23).** Tapping inside a lake outline, or a launch, shore site or pier that sits on one, fits the lake and draws its outline. The card is the lake's name, county and acres, the fish WDFW lists there, the access sites and the WDFW link. Only lakes with a site on the map have outlines (`lake-outlines.js`): the app's `Lake.match` rule picks the WDFW lake, USGS NHD gives the shape. A small lake stays small on screen, because the camera stops at the map's closest zoom. To rebuild from scratch, pass `--gpkg` to `scripts/build_lake_outlines.py` (see its header); shapes already read are cached in `.cache/nhd`.
 
 ## Depth shading (2026-10-30)
 

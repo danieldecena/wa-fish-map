@@ -3369,6 +3369,7 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
     var acts = '<div class="acts"><a class="ico" href="https://wdfw.wa.gov/fishing/regulations" target="_blank" rel="noopener">' + ICO.rules + '<span>WDFW rules</span></a></div>';
     $('#sbody').innerHTML = head + acts +
       (a.species.length ? '<section><h3>Lake facts (WDFW)</h3><p>' + esc(a.species.join(', ')) + '</p></section>' : '') +
+      '<p class="miss">Lake outline: USGS National Hydrography Dataset.</p>' +
       (list.length ? '<section class="wfacc"><h3>Access on this lake (' + list.length + ')</h3><div class="rows">' + siteRowsHtml(list) + '</div></section>' : '') +
       '<section class="advisory">' + shield + '<div><h3>Before you go</h3><p>Seasons and limits change year to year and can close with little notice. Confirm this water’s rules on WDFW before you fish.</p></div></section>' +
       typicalFootHtml();
