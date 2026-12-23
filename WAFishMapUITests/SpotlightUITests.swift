@@ -77,8 +77,6 @@ final class SpotlightUITests: XCTestCase {
         XCTAssertFalse(rules.isSelected, "Rules is marked current on the first page.")
         rules.tap()
         XCTAssertTrue(element(app, "cardSectionRules").isSelected, "Rules is not marked current after the tap.")
-        // The section starts on the colour key, one page before rules and sources.
-        element(app, "cardNextButton").tap()
         XCTAssertTrue(element(app, "wdfwLink").waitForExistence(timeout: 10),
                       "Rules did not lead to the rules page. On screen: \(Self.labels(app))")
     }

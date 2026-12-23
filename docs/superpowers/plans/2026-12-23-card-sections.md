@@ -39,6 +39,7 @@ sizes already use the full width.
 2. `SelectionCard.swift`: the section row, per-section dots, the new width.
    Raise the 330 pt height floor in `FishingMapView.swift` by the row's height
    if the Apple Weather mark drops out of view.
+   Tapping Rules opens the rules text, not the colour key before it.
 3. UI tests: the spoken page label stays "Page x of N" for the whole card, so
    the existing tests hold. Add one test that a tap on "Rules" lands in the
    rules section.

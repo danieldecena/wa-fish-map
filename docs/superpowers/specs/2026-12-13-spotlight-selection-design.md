@@ -186,7 +186,7 @@ both replace the detail sheet; the sheet never opens while a selection is lit.
   app's accent, which changes with appearance.
 - Section names under the header (2026-12-23): Fishing, Spot, Conditions,
   Rules, only those the card has pages for. A tap jumps to the section's first
-  page; the current one is marked.
+  page (Rules opens on the rules text); the current one is marked.
 - Page area: one page of content.
 - Pager: previous and next arrows, each a 44 pt target, with dots between
   them for the current section's pages. Swiping the page area also turns the page. Arrows wrap.

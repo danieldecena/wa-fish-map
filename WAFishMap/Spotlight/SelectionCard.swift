@@ -143,11 +143,12 @@ struct SelectionCard: View {
         .accessibilityIdentifier(id)
     }
 
-    /// A tap jumps to the section's first page.
+    /// A tap jumps to the section's first page; Rules opens on the rules text.
     private func sectionRow(_ pages: [CardPage], current: Int) -> some View {
         HStack(spacing: 16) {
             ForEach(CardSection.allCases, id: \.self) { section in
-                if let first = pages.firstIndex(where: { $0.section == section }) {
+                if let first = section == .rules
+                    ? pages.count - 1 : pages.firstIndex(where: { $0.section == section }) {
                     let isCurrent = pages[current].section == section
                     Button { go(to: first, from: current) } label: {
                         Text(section.rawValue)
@@ -184,6 +185,8 @@ struct SelectionCard: View {
                         ForEach(inSection, id: \.self) { dot in
                             Circle()
                                 .fill(dot == current ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                                // One dot counts nothing; it stays for the spoken label.
+                                .opacity(inSection.count > 1 ? 1 : 0)
                                 .frame(width: 6, height: 6)
                         }
                     }
