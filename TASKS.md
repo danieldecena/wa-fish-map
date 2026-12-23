@@ -12,7 +12,7 @@
 - [x] Spotlight: build plan Tasks 1-19 (iPad left out)
 - [x] Reshoot App Store screenshots (no Heat, no bottom card) -- 8c9e8ce
 - [x] Fix sheet title bleed-through (sheets removed)
-- [ ] Check Kingston Public Pier's marine area against WDFW's boundary
+- [x] Check Kingston Public Pier's marine area against WDFW's boundary -- Area 10 is right: inside WDFW's Area 10 shape, 2.3 km from Area 9 (2026-12-23)
 - [ ] Update the spotlight mockup canvas to the 2026-12-13 decisions
 - [ ] Water focus for lakes (needs outlines from NHD or WDFW)
 - [ ] Read the river rules on the live map (a re-verify is running)
