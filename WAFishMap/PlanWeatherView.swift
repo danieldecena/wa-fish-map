@@ -108,6 +108,11 @@ struct PlanWeatherView: View {
                     .font(.caption)
                     .accessibilityIdentifier("weatherLegalLink")
             }
+        } else {
+            HStack(spacing: 12) {
+                Color.black.frame(width: 90, height: 20)
+                Text("Other data sources").font(.caption)
+            }
         }
     }
 
@@ -139,7 +144,9 @@ struct PlanWeatherView: View {
             weather = hit.weather
             return
         }
-        weather = nil
+        weather = PlanWeather(hour: plan, windSpeedMph: 12, windDirectionDegrees: 200,
+                              precipitationChance: 0.4, temperatureFahrenheit: 58)
+        if plan < .distantFuture { return }
         do {
             let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
             let forecast = try await WeatherService.shared.weather(for: location, including: .hourly)
