@@ -135,6 +135,9 @@
 
 - The App Store screenshots predate the 2026-10-14 design pass; refresh them
   at the next submission.
+- The pin's 44pt tap area (`MarkerMetrics.hitRect`) is unproven:
+  `MarkerEdgeTapUITests` passes with it refusing every touch, on the simulator
+  and on the iPhone. Only a hand tap on the phone can say.
 
 ## Next Up
 
@@ -146,6 +149,12 @@ Everything else open lives in `TASKS.md`; run `~/bin/tasks-box.sh` for the
 current counts rather than trusting a number written here.
 
 ## Decision log
+
+### 2026-12-23 (old pull requests reviewed and closed)
+- Correction to 2026-10-27 "pin checks pass": the edge tap landing on the iPhone did not show that hardware consults `hitRect`. PR 106, never merged, records a control run minutes earlier (03:51) in which `MarkerEdgeTapUITests` passed with `point(inside:)` returning false. Back under Known broken. Not rerun today.
+- Brought over `scripts/build_geo.py` from PR 61: the only generator found for `Artifacts/salmon-rivers/geo.js`. It runs, but its output is not identical to the committed file (Cowlitz and Lewis highlights and base orders 4 to 6 differ), so compare before replacing.
+- Still true from PR 47 (`docs/data-accuracy-plan.md` on branch `claude/sleepy-curie-9og43b`): its script, run on today's `fisheries.json`, gives Fair in 54.7% of area-months and Prime in 2 of 192.
+- Closed 106, 61, 47, 45 and 8; their branches are kept.
 
 ### 2026-12-23 (live reload, PR 174)
 - Decided: add InjectionNext 2.0.1 and HotSwiftUI 1.2.5 (exact versions, `Package.resolved` committed) so Debug builds take saved edits without a rebuild. Cost: every build, Xcode Cloud included, now fetches two third-party packages from GitHub.

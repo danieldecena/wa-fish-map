@@ -14,8 +14,9 @@ import XCTest
 /// `point(inside:)` returning `false` for every touch. So a control tap "just
 /// outside" the target cannot be built, and no simulator UI test can go red on
 /// a wrong target size. This guards that a pin stays selectable from its edge
-/// in all four directions, not that the rect is what makes it so. Whether
-/// hardware honours `hitRect` is not observed.
+/// in all four directions, not that the rect is what makes it so. The iPhone is
+/// the same: on 2026-10-27 it passed with `point(inside:)` returning `false`
+/// (PR 106). Whether MapKit consults the rect for a real finger is not known.
 @MainActor
 final class MarkerEdgeTapUITests: XCTestCase {
     /// Same fixture as `PinSpokenTextUITests`: Boston Harbor, clear of the
