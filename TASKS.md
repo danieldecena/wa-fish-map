@@ -257,17 +257,17 @@
 
 <!-- resume-footer -->
 ---
-Plan approved 2026-10-30 17:24.
-Plan file: docs/superpowers/plans/serialized-enchanting-backus.md
+Plan approved 2026-12-22 18:06.
+Plan file: .claude/worktrees/clever-hugle-d7a835/docs/superpowers/plans/eager-jumping-whistle-of-314880f2-68ba-47b1-a971-f171ab89d7d3.md
 
-Sessions start in "default" mode (permissions.defaultMode in
+Sessions start in "auto" mode (permissions.defaultMode in
 ~/.claude/settings.json). Bypass is reachable in the Shift+Tab cycle only
 when launched via `cb` (--allow-dangerously-skip-permissions); `yolo`
 (--dangerously-skip-permissions) starts in bypass outright.
 
 Only if Claude Code actually closed:
 
-    claude --resume d589e9e9-b907-4b8b-8989-afb514f176c3
+    claude --resume 314880f2-68ba-47b1-a971-f171ab89d7d3
 
 (`-c` resumes the most recent session; bare `--resume` opens a searchable picker.)
 <!-- /resume-footer -->
