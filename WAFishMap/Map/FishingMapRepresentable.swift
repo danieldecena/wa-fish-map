@@ -198,6 +198,7 @@ struct FishingMapRepresentable: UIViewRepresentable {
         private var spotlightOverlays: [MKOverlay] = []
         private var fittedSelection: SpotlightSelection?
         private var cameraBeforeSelection: MKMapRect?
+        private var lastPinPick = Date.distantPast
         private var appliedBottomMargin: CGFloat?
         private var reportedViewport: SpotlightViewport?
         private var annotationSignature: String?
@@ -359,11 +360,40 @@ struct FishingMapRepresentable: UIViewRepresentable {
             )
             let tolerance = MKMapPoint(tapped).distance(to: MKMapPoint(offset))
 
-            switch MapTapRouting.outcome(
+            let outcome = MapTapRouting.outcome(
                 at: LonLat(longitude: tapped.longitude, latitude: tapped.latitude),
                 toleranceMeters: tolerance, spotlight: parent.spotlight,
-                showRivers: parent.showRivers, rivers: parent.rivers, areas: parent.areas
-            ) {
+                showRivers: parent.showRivers, rivers: parent.rivers, areas: parent.areas)
+            guard isNearPin(point, in: mapView) else {
+                carryOut(outcome)
+                return
+            }
+            // MapKit gives a pin taps well outside its balloon, and this
+            // recognizer sees them too. Wait to see whether it was the pin's.
+            let tappedAt = Date()
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.pinPickWait) { [weak self] in
+                // MapKit may report its pick on either side of the recognizer.
+                guard let self, self.lastPinPick < tappedAt.addingTimeInterval(-Self.pinPickWait) else { return }
+                self.carryOut(outcome)
+            }
+        }
+
+        private static let pinPickWait = 0.4
+        /// Wider than MapKit's reach, so no tap it takes slips past; a tap that
+        /// near a pin and not taken is only answered a moment later.
+        private static let pinReachPoints: CGFloat = 65
+
+        private func isNearPin(_ point: CGPoint, in mapView: MKMapView) -> Bool {
+            mapView.annotations.contains { annotation in
+                guard annotation is SiteAnnotation || annotation is MKClusterAnnotation else { return false }
+                let tip = mapView.convert(annotation.coordinate, toPointTo: mapView)
+                // The balloon stands above the coordinate.
+                return hypot(point.x - tip.x, point.y - (tip.y - 20)) <= Self.pinReachPoints
+            }
+        }
+
+        private func carryOut(_ outcome: MapTapOutcome) {
+            switch outcome {
             case .ignore:
                 if parent.spotlight != nil { parent.onTapLit() }
             case .dismiss:
@@ -740,6 +770,9 @@ struct FishingMapRepresentable: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+            if !isSyncingSelection, view.annotation is SiteAnnotation || view.annotation is MKClusterAnnotation {
+                lastPinPick = Date()
+            }
             if let cluster = view.annotation as? MKClusterAnnotation {
                 mapView.deselectAnnotation(cluster, animated: false)
                 let members = cluster.memberAnnotations.compactMap { ($0 as? SiteAnnotation)?.id }

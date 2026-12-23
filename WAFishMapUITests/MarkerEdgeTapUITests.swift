@@ -61,10 +61,9 @@ final class MarkerEdgeTapUITests: XCTestCase {
             tap(pin, dx: dx, dy: dy)
             XCTAssertTrue(sheet.waitForExistence(timeout: 10),
                           "A tap \(Self.inside)pt \(name) of the pin's centre, inside the 44pt target, did not select it. Pin frame: \(pin.frame)")
-            // Deselect for the next edge. By the close button: a tap in the
-            // pin's reach can open the water under it too, zooming the map so
-            // that no fixed point is sure to be outside the lit area.
-            app.descendants(matching: .any)["closeCardButton"].firstMatch.tap()
+            // Deselect for the next edge.
+            let map = app.maps.firstMatch
+            map.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.25)).tap()
             XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "Could not deselect after the \(name) tap.")
         }
     }

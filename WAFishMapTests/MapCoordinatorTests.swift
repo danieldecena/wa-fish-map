@@ -919,4 +919,73 @@ struct MapCoordinatorTests {
         }
         #expect(mapView.layoutMargins.top == top)
     }
+
+    // MARK: A tap near a pin
+
+    /// A map with one pin, a coordinator over the fixture area, and the tap
+    /// point a little below the pin: the reach MapKit gives the pin.
+    private static func besideAPin(_ log: TapLog, spotlight: SpotlightState? = nil)
+        -> (map: MKMapView, pin: SiteAnnotation, coordinator: FishingMapRepresentable.Coordinator, tap: CGPoint) {
+        let mapView = tappableMap()
+        let pin = SiteAnnotation(site: site("A", lon: -122.45, lat: 47.55), rating: nil)
+        mapView.addAnnotation(pin)
+        let coordinator = tapCoordinator(log, areas: [tapArea], rivers: [], showRivers: false, spotlight: spotlight)
+        let centre = screenPoint(mapView, lon: -122.45, lat: 47.55)
+        return (mapView, pin, coordinator, CGPoint(x: centre.x, y: centre.y + 19))
+    }
+
+    private static func pinView(_ pin: SiteAnnotation) -> SiteMarkerView {
+        SiteMarkerView(annotation: pin, reuseIdentifier: nil)
+    }
+
+    /// Past the wait for MapKit's own pick.
+    private static func waitForTheTap() async {
+        try? await Task.sleep(for: .seconds(1))
+    }
+
+    @Test func aTapThePinTakesDoesNotAlsoSelectTheWater() async {
+        let log = TapLog()
+        let (mapView, pin, coordinator, tap) = Self.besideAPin(log)
+        coordinator.route(tapAt: tap, in: mapView)
+        coordinator.mapView(mapView, didSelect: Self.pinView(pin))
+        await Self.waitForTheTap()
+        #expect(log.selections.isEmpty)
+    }
+
+    @Test func aPinPickedJustBeforeTheTapIsRoutedAlsoWins() async {
+        let log = TapLog()
+        let (mapView, pin, coordinator, tap) = Self.besideAPin(log)
+        coordinator.mapView(mapView, didSelect: Self.pinView(pin))
+        coordinator.route(tapAt: tap, in: mapView)
+        await Self.waitForTheTap()
+        #expect(log.selections.isEmpty)
+    }
+
+    @Test func aTapNearAPinThatMapKitIgnoresStillSelectsTheWater() async {
+        let log = TapLog()
+        let (mapView, _, coordinator, tap) = Self.besideAPin(log)
+        coordinator.route(tapAt: tap, in: mapView)
+        await Self.waitForTheTap()
+        #expect(log.selections == [.area("10")])
+    }
+
+    @Test func aTapThePinTakesDoesNotCloseTheOpenSelection() async {
+        let log = TapLog()
+        let elsewhere = Self.circle(lon: -120.0, lat: 47.0, selection: .lake("far"))
+        let (mapView, pin, coordinator, tap) = Self.besideAPin(log, spotlight: elsewhere)
+        coordinator.route(tapAt: tap, in: mapView)
+        coordinator.mapView(mapView, didSelect: Self.pinView(pin))
+        await Self.waitForTheTap()
+        #expect(log.dismissals == 0)
+    }
+
+    @Test func aTapAwayFromEveryPinIsNotHeldBack() {
+        let log = TapLog()
+        let mapView = Self.tappableMap()
+        // About 120 points east of the tap.
+        mapView.addAnnotation(SiteAnnotation(site: Self.site("A", lon: -122.3, lat: 47.55), rating: nil))
+        let coordinator = Self.tapCoordinator(log, areas: [Self.tapArea], rivers: [], showRivers: false)
+        coordinator.route(tapAt: Self.screenPoint(mapView, lon: -122.45, lat: 47.55), in: mapView)
+        #expect(log.selections == [.area("10")])
+    }
 }
