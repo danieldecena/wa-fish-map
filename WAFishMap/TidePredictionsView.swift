@@ -12,6 +12,7 @@ struct TidePredictionsView: View {
 
     @State private var table: TideTable?
     @State private var failed = false
+    @ScaledMetric(relativeTo: .subheadline) private var heightColumn = 56.0
 
     var body: some View {
         if isMarine {
@@ -31,15 +32,28 @@ struct TidePredictionsView: View {
             }
             ForEach(Array(table.extremes.enumerated()), id: \.offset) { index, extreme in
                 let isNext = index == table.indexOfNext(after: planDate)
-                HStack {
-                    Text(extreme.kind.label)
-                        .font(.subheadline.weight(isNext ? .semibold : .regular))
-                    Spacer()
-                    Text(Self.time.string(from: extreme.time))
-                        .font(.subheadline.monospacedDigit())
-                    Text(String(format: "%.1f ft", extreme.heightFeet))
-                        .font(.subheadline.monospacedDigit())
-                        .frame(width: 56, alignment: .trailing)
+                let kind = Text(extreme.kind.label)
+                    .font(.subheadline.weight(isNext ? .semibold : .regular))
+                let time = Text(Self.time.string(from: extreme.time))
+                    .font(.subheadline.monospacedDigit())
+                let height = Text(String(format: "%.1f ft", extreme.heightFeet))
+                    .font(.subheadline.monospacedDigit())
+                // Two lines a tide where large text cannot share one; nothing breaks mid-number.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        kind
+                        Spacer()
+                        time
+                        height.frame(minWidth: heightColumn, alignment: .trailing)
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack {
+                            kind
+                            Spacer()
+                            height
+                        }
+                        time
+                    }
                 }
                 .foregroundStyle(isNext ? Color.primary : DS.Ink.fineprint)
             }
