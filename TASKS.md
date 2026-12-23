@@ -3,6 +3,8 @@
 - [ ] [you] Try live reload from an Xcode opened by InjectionNext
 - [ ] Retake the App Review recording for the card
 - [ ] Spotlight card: named page sections and a wider card (critique)
+- [ ] [you] Hand-test whether a pin's 44pt tap area works on the phone
+- [ ] Map colours: most areas read Fair; decide on PR 47's scoring plan
 - [ ] Check Kingston Public Pier's marine area against WDFW's boundary
 - [ ] Update the spotlight mockup canvas to the 2026-12-13 decisions
 - [ ] Water focus for lakes (needs outlines from NHD or WDFW)
