@@ -17,7 +17,7 @@
 
 ### 2026-12-23 — cleared from Tasks
 
-- [x] Water focus for lakes (needs outlines from NHD or WDFW) -- not yet published
+- [x] Water focus for lakes (needs outlines from NHD or WDFW) -- published 2026-12-23
 - [x] Check whether a late location fix overrides the camera fit on a selection -- d8914d1
 - [x] WeatherKit device tests: page to the weather page before asserting -- 8c113d9
 - [x] Card: move Directions in Maps from under Rules to Spot -- b7f617d
