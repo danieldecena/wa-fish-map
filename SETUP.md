@@ -110,7 +110,9 @@ is relaunched.
 
 The other way: quit Xcode, open InjectionNext, choose **Launch Xcode** from its
 menu bar icon, and run from that Xcode. Then only a save made in Xcode (Cmd+S)
-reloads. That route has not been tried end to end.
+reloads. That route is unconfirmed: on 2026-12-23 the app ran from that Xcode and
+connected, but a scripted edit that Xcode wrote to disk did not reload it (not a
+hand-typed Cmd+S, which has not been tried).
 
 ## Signing (device only)
 
