@@ -385,10 +385,12 @@ struct FishingMapView: View {
                         // As tall as the longest usual page, the rules text.
                         // The floor keeps the Apple Weather mark and link in
                         // view on a small phone, and large text needs most of
-                        // the screen to be readable.
+                        // the screen to be readable. Above the default text
+                        // size the section row would push the mark out, so the
+                        // card grows by that row.
                         height: textSize.isAccessibilitySize
                             ? geometry.size.height * 0.75
-                            : max(geometry.size.height * 0.42, 330))
+                            : max(geometry.size.height * 0.42, 330) + (textSize > .large ? 44 : 0))
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cardFrame = $0 }
                     .padding(.horizontal, 8)

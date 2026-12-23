@@ -2,7 +2,8 @@
 - [ ] [you] Try the spotlight card on your phone
 - [ ] [you] Try live reload from an Xcode opened by InjectionNext
 - [ ] Retake the App Review recording for the card
-- [ ] Spotlight card: named page sections and a wider card (critique)
+- [ ] Card: move Directions in Maps from under Rules to Spot
+- [ ] Card: tide heights wrap onto two lines at large text
 - [ ] [you] Hand-test whether a pin's 44pt tap area works on the phone
 - [ ] Map colours: most areas read Fair; decide on PR 47's scoring plan
 - [ ] Check Kingston Public Pier's marine area against WDFW's boundary
@@ -20,6 +21,7 @@
 
 ### 2026-12-23 — cleared from Tasks
 
+- [x] Spotlight card: named page sections and a wider card -- dd2e422
 - [x] Depth shading layer (version 50)
 - [x] Water focus for marine areas (version 49)
 - [x] [you] Review and merge PR 163 (includes 162)
