@@ -2,6 +2,12 @@
 
 ## Confirmed working
 
+- Live reload (PR 174, 2026-12-23): `scripts/run_sim.sh --reload` runs the app
+  with InjectionNext, so a saved edit inside a function or view body shows in the
+  simulator without a restart, from any editor. Seen once: a banner string edited
+  by `sed` changed on screen with the same process id, and restoring it restored
+  the banner. 472 unit tests and a Release build pass; the Release binary holds
+  no InjectionNext symbols. Setup in `SETUP.md`.
 - Spotlight selection (PR 163):
   tapping an area, river, lake or pin dims the rest of the map, fits the camera
   and opens a docked paged card that replaces the detail sheets. Unit and screen
@@ -140,6 +146,12 @@ Everything else open lives in `TASKS.md`; run `~/bin/tasks-box.sh` for the
 current counts rather than trusting a number written here.
 
 ## Decision log
+
+### 2026-12-23 (live reload, PR 174)
+- Decided: add InjectionNext 2.0.1 and HotSwiftUI 1.2.5 (exact versions, `Package.resolved` committed) so Debug builds take saved edits without a rebuild. Cost: every build, Xcode Cloud included, now fetches two third-party packages from GitHub.
+- Decided: use InjectionNext's file-watching mode (`--reload`) rather than launching Xcode from the app, because Daniel edits in VS Code and the Xcode route reacts only to a save made in Xcode.
+- Learned: the Xcode route did not react to an outside edit; the file-watching route did, once the Debug config had `EMIT_FRONTEND_COMMAND_LINES = YES` and the build went to `~/Library/Developer/Xcode/DerivedData/WAFishMap-reload`.
+- Not verified: UI tests, a physical phone, and the Xcode-launch route end to end.
 
 ### 2026-12-23 (version 1.1 submitted to App Review)
 - Decided: submit 1.1 (2) without a WeatherKit screen recording, on Daniel's call. The recording line was removed from the review notes. Release is manual: after approval 1.1 stays unpublished until released in App Store Connect.
