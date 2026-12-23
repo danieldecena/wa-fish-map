@@ -2,6 +2,10 @@
 
 ## Confirmed working
 
+- Spotlight selection, on the `spotlight-build` branch (PR 163, not yet merged):
+  tapping an area, river, lake or pin dims the rest of the map, fits the camera
+  and opens a docked paged card that replaces the detail sheets. Unit and screen
+  tests pass on the iPhone Air simulator (2026-12-22).
 - Washington Fishing Map, published as versions 16-19 on 2026-10-26: a Week tab
   (open seasons, this week's reports, new WDFW rules, coming up, a 7-day bundled NOAA
   tide table, spots), deep links (`?mode=&month=&species=&site=&river=`), one
@@ -128,6 +132,7 @@
 
 ## Next Up
 
+- Spotlight card: review and merge PR 163, then retake the App Store screenshots and review recording.
 - River rules: re-read Dec 11 for Jan 1 (PR open, not yet published). Next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
 - Water focus for lakes needs lake outlines (NHD or WDFW) before any work starts.
 
@@ -135,6 +140,13 @@ Everything else open lives in `TASKS.md`; run `~/bin/tasks-box.sh` for the
 current counts rather than trusting a number written here.
 
 ## Decision log
+
+### 2026-12-22 (spotlight card)
+- Decided: a docked card replaces the detail sheets and the iPad side panel (the app is iPhone only). The colour key and disclaimer moved onto the card, so with nothing selected the map shows rating colours with no key on screen.
+- Decided: a tap near a pin belongs to the pin, not the water under it; one the pin does not take answers about 0.4 s later.
+- Kept, though the spec differs: the card takes about 42% of the screen (spec: a quarter to a third) and the outline draws at about 3 pt (spec: 1.5).
+- Not checked: a real phone (tap timing, VoiceOver, WeatherKit on the card) and iPad, which Daniel left out.
+- The design system's Guidance Footer and Species Row components describe views the card removed; rebuild them before the next publish.
 
 ### 2026-12-11 (catch reports refreshed through Dec 5)
 - With the 21-day lapse live, every report (newest Nov 14) had gone past 21 days, so every pin would read No report. Pass recorded in `docs/research/2026-12-11-river-reports.md`, from The Guide's Forecast free issues of Nov 21 and Dec 5: Cowlitz coho Slow ("brutally slow"), Lower Columbia coho Slow ("fishing is slow"), Kalama coho Good (Dec 5, "the best coho bet in the region"), Klickitat coho Good (Nov 21, "solid"; lapses Dec 13). Newest report moves to Dec 5.

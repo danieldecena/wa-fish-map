@@ -1,3 +1,6 @@
+> Retired in the app by the spotlight card: its Rules and sources page replaces this
+> block. Kept here until the design system is next rebuilt.
+
 The "Before you go" block that closes every detail sheet.
 
 Hand-written from `WAFishMap/SiteDetailSheet.swift` (`struct GuidanceFooter`).

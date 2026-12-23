@@ -56,25 +56,22 @@ do not have.
 
 ## Chrome floats
 
-Control bars and the legend sit on a `radius-chrome` card — Liquid Glass on
-iOS 26, `ultraThinMaterial` before it — rounded on both size classes so they
-float over the map instead of spanning edge to edge. Detail opens as a bottom
-sheet on iPhone and a trailing inspector on iPad, never a stretched phone sheet.
+Control bars sit on a `radius-chrome` card (Liquid Glass on iOS 26,
+`ultraThinMaterial` before it, solid under Increase Contrast) so they float
+over the map instead of spanning edge to edge. The app is iPhone only.
 
-**A sheet is a layer over the map, not a window onto it.** At the medium detent
-the sheet's default background let the live basemap and the heat wash through,
-and body rows were read against green-blue mottling. It takes
-`.presentationBackground(.thickMaterial)`: opaque enough to read on, still
-clearly floating above the map.
+**A selection dims the map, not the thing selected.** Tapping an area, river,
+lake or pin darkens everything else, draws a white outline round it and fits the
+camera above a small docked card. The top bar leaves while the card is open.
 
-**And the bar is opaque.** Each sheet's first row is a rating badge and a
-subtitle, directly under an inline navigation title. With a transparent bar the
-title drew straight through that row — "Public fishin*Les Davis Pier*g pier".
-`.toolbarBackground(.visible, for: .navigationBar)` gives the content something
-to scroll under instead of into.
+**The card turns pages; it does not scroll.** One page at a time, at one size,
+so the arrows never move. Text too large for the page scrolls inside it rather
+than being clipped. A pin tapped inside a lit area gets a small label beside it,
+and the card switches to that spot with a way back.
 
 ## The line the map must not cross
 
-Overlays are geography, not the rulebook. Every detail sheet ends with "Before
-you go", a WDFW link and *"Not for navigation or safety decisions."* No colour,
+Overlays are geography, not the rulebook. Every card has a WDFW shield button on
+every page and ends on a Rules and sources page: the WDFW link, the guidance
+disclaimer and *"Not for navigation or safety decisions."* No colour,
 badge or ranking in this system is permitted to imply a season is open.
