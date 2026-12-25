@@ -47,6 +47,9 @@ struct SpeciesSeason: Decodable, Equatable, Sendable {
     /// `"odd"` or `"even"` for a species whose run alternates years (Pink Salmon).
     /// `nil` means no parity — every year rates the same.
     let years: String?
+    /// Fished from a boat in this area, so piers and shore spots leave it out.
+    /// Set only where WDFW says so (docs/research/2026-12-24-boat-only-species.md).
+    var boatOnly = false
     /// Stamped at load from `years` against the plan year — like `riskMonths`, never
     /// decoded from the row directly. `rating(inMonth:)` returns `.poor` while set.
     var offYear = false
@@ -64,7 +67,7 @@ struct SpeciesSeason: Decodable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case species, bestMonths, goodMonths, bait, bestTime, note
-        case seasonRisk, years
+        case seasonRisk, years, boatOnly
     }
 
     init(from decoder: Decoder) throws {
@@ -77,6 +80,7 @@ struct SpeciesSeason: Decodable, Equatable, Sendable {
         note = try c.decodeIfPresent(String.self, forKey: .note)
         seasonRiskOverride = try c.decodeIfPresent(String.self, forKey: .seasonRisk)
         years = try c.decodeIfPresent(String.self, forKey: .years)
+        boatOnly = try c.decodeIfPresent(Bool.self, forKey: .boatOnly) ?? false
     }
 
     /// A copy carrying the resolved season-risk flag.
@@ -210,6 +214,12 @@ struct AreaFishery: Decodable, Equatable, Sendable {
         }
         ranked.sort { $0.rating != $1.rating ? $0.rating > $1.rating : $0.index < $1.index }
         return ranked.map(\.species)
+    }
+
+    /// What a pier or a spot with no launch can offer: the area without its
+    /// boat-only fish.
+    var fromShore: AreaFishery {
+        AreaFishery(areaName: areaName, species: species.filter { !$0.boatOnly })
     }
 
     func resolvingSeasonRisk(_ table: [SeasonRisk]) -> AreaFishery {

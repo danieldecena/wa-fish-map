@@ -99,14 +99,29 @@ test('every site area id exists, and a site is marine exactly when its guide is 
 });
 
 test('marine guides copy the fisheries.json area rows verbatim', () => {
-  const marine = T.guides.filter(g => g.kind === 'marine');
+  const marine = T.guides.filter(g => g.scope.startsWith('area:'));
   assert.ok(marine.length >= 10);
+  assert.deepEqual(marine.map(g => g.area).sort(), Object.keys(T.areas).filter(id => T.sites.some(s => s.area === id)).sort(), 'every area with a site has its own guide');
   assert.equal(new Set(marine.map(g => g.area)).size, marine.length, 'one guide per area');
   for (const g of marine) {
     assert.ok(g.area in T.areas, `guide for unlisted area ${g.area}`);
     const a = fish.areas.find(x => x.areaName === g.area);
     assert.deepEqual(g.rows, a.species.map(verbatim), `area ${g.area}`);
   }
+});
+
+test('piers and shore spots leave out boat-only fish, and launches keep them', () => {
+  const boatOnly = id => fish.areas.find(a => a.areaName === id).species.filter(r => r.boatOnly).map(r => r.species);
+  assert.deepEqual(['6', '7', '9'].map(boatOnly), [['Halibut'], ['Halibut'], ['Halibut']], 'control: the rows are flagged');
+  let without = 0;
+  for (const s of T.sites) {
+    if (s.area === null) continue;
+    const got = T.guides[s.guide].rows.map(r => r.species);
+    const all = fish.areas.find(a => a.areaName === s.area).species.map(r => r.species), boat = boatOnly(s.area);
+    assert.deepEqual(got, s.kind === 'launch' ? all : all.filter(n => !boat.includes(n)), s.id);
+    if (got.length < all.length) without++;
+  }
+  assert.equal(without, 16);
 });
 
 test('freshwater guides reproduce the app tiers: statewide, county, waterbody', () => {

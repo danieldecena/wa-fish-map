@@ -119,7 +119,7 @@ final class FishingMapModel {
     /// both read this, so they cannot disagree.
     func fishery(for site: AccessSite) -> AreaFishery? {
         if let area = areaName(for: site), let marine = guide?.area(named: area) {
-            return marine
+            return site.hasLaunch ? marine : marine.fromShore
         }
         return guide?.freshwater?.fishery(
             county: site.countyName,
@@ -140,10 +140,10 @@ final class FishingMapModel {
     }
 
     /// Resolved guidance for a pier (precomputed area index, else freshwater by
-    /// county) — the same chain as launches.
+    /// county) — the same chain as launches, less the boat-only fish.
     func fishery(for pier: FishingPier) -> AreaFishery? {
         if let area = pierAreaName[pier.id], let marine = guide?.area(named: area) {
-            return marine
+            return marine.fromShore
         }
         return guide?.freshwater?.fishery(
             county: pier.countyName,

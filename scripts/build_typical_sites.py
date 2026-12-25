@@ -201,6 +201,38 @@ def match_area(lon, lat, areas):
 # ---- lakes (Lake.swift) -----------------------------------------------------
 
 
+def load_rivers():
+    """River.resolvesWaterbody: whole, uniquely named rivers, never creeks."""
+    rivers = []
+    for f in json.loads((RES / "rivers.json").read_text())["features"]:
+        p, g = f["properties"], f["geometry"]
+        if p.get("kind") != "river" or p.get("id") != p["name"]:
+            continue
+        lines = (
+            g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]
+        )
+        rivers.append((p["name"], Area(p["name"], "", "", lines)))
+    return rivers
+
+
+def nearest_river(lon, lat, rivers):
+    """River.nearest within waterbodyMatchMeters, by name."""
+    dlat = WB_METERS / METRES_PER_DEGREE
+    dlon = dlat / math.cos(math.radians(lat))
+    best = None
+    for name, river in rivers:
+        for line, (la0, la1, lo0, lo1) in zip(river.rings, river.bounds):
+            if not (
+                la0 - dlat <= lat <= la1 + dlat and lo0 - dlon <= lon <= lo1 + dlon
+            ):
+                continue
+            for a, b in zip(line, line[1:]):
+                d = seg_distance(lon, lat, a, b)
+                if d <= WB_METERS and (best is None or d < best[0]):
+                    best = (d, name)
+    return best[1] if best else None
+
+
 def haversine(lon1, lat1, lon2, lat2):
     r = 6_371_000.0
     p1, p2 = math.radians(lat1), math.radians(lat2)
@@ -511,18 +543,7 @@ def main():
     areas = load_areas(args.refresh)
     src = json.loads(SITES.read_text())
 
-    # A river name used as a waterbody key would need River.nearest; none is today.
-    river_names = {
-        f["properties"]["name"]
-        for f in json.loads((RES / "rivers.json").read_text())["features"]
-        if f["properties"].get("kind") == "river"
-        and f["properties"].get("id") == f["properties"]["name"]
-    }
-    clash = [k for k in (fw.get("byWaterbody") or {}) if k in river_names]
-    if clash:
-        sys.exit(
-            f"byWaterbody now keys a river ({clash}); this script does not resolve rivers yet"
-        )
+    rivers = load_rivers()
     curated = {
         fac: wb for wb, facs in (fw.get("waterbodySites") or {}).items() for fac in facs
     }
@@ -547,7 +568,7 @@ def main():
         is_pier = s["kind"] == "pier"
         kind = "pier" if is_pier else ("launch" if s["launch"] else "access")
         lon, lat = s["lon"], s["lat"]
-        wb = curated.get(s["name"])
+        wb = curated.get(s["name"]) or nearest_river(lon, lat, rivers)
         area = None
         # FishingMapModel.marineArea: containment wins; the shore snap does not.
         inside = next((a for a in areas if a.contains(lon, lat)), None)
@@ -557,9 +578,12 @@ def main():
             area = match_area(lon, lat, areas)
         g = None
         if area is not None and area.name in area_rows:
-            g = guide_for(
-                "area:" + area.name, "marine", area.name, area_rows[area.name]
-            )
+            rows = area_rows[area.name]
+            # Always listed: the page's area card reads it, launches or not.
+            g = guide_for("area:" + area.name, "marine", area.name, rows)
+            if kind != "launch" and any(r.get("boatOnly") for r in rows):
+                shore = [r for r in rows if not r.get("boatOnly")]
+                g = guide_for("shore:" + area.name, "marine", area.name, shore)
         else:
             lake_sp = None
             if not is_pier and area is None:
