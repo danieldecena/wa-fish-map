@@ -81,6 +81,28 @@ final class SpotlightUITests: XCTestCase {
                       "Rules did not lead to the rules page. On screen: \(Self.labels(app))")
     }
 
+    func testDirectionsSitsWithTheSpotNotTheRules() {
+        let app = launch(select: "pin")
+        let spot = element(app, "cardSectionSpot")
+        guard spot.waitForExistence(timeout: 120) else {
+            XCTFail("No Spot section on the card. On screen: \(Self.labels(app))")
+            return
+        }
+        spot.tap()
+        // A protected-area page, when there is one, comes before the launch facts.
+        if !element(app, "directionsButton").waitForExistence(timeout: 5) {
+            element(app, "cardNextButton").tap()
+        }
+        XCTAssertTrue(element(app, "directionsButton").waitForExistence(timeout: 10),
+                      "No Directions with the launch facts. On screen: \(Self.labels(app))")
+        element(app, "cardSectionRules").tap()
+        XCTAssertTrue(element(app, "wdfwLink").waitForExistence(timeout: 10))
+        element(app, "cardPreviousButton").tap()
+        XCTAssertTrue(app.staticTexts["Colour key"].waitForExistence(timeout: 10),
+                      "Not on the colour key page. On screen: \(Self.labels(app))")
+        XCTAssertFalse(element(app, "directionsButton").exists, "Directions is still under Rules.")
+    }
+
     func testAPinInsideALitAreaGetsALabelAndAWayBack() {
         let app = launch(select: "pinInArea:13")
         let label = element(app, "pinTooltip")

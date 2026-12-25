@@ -33,6 +33,15 @@ final class VerifyBadgeUITests: XCTestCase {
                       file: file, line: line)
     }
 
+    /// Weather has its own page, the last one before the colour key and the
+    /// rules, so two steps back from Rules reaches it without waiting on a fetch.
+    private func turnToWeather(_ app: XCUIApplication) {
+        app.descendants(matching: .any)["cardSectionRules"].firstMatch.tap()
+        let previous = app.descendants(matching: .any)["cardPreviousButton"].firstMatch
+        previous.tap()
+        previous.tap()
+    }
+
     /// A failure that only says "not found" cannot tell a missing value from a
     /// query that could never match. Name what was on screen instead.
     private static func labels(_ app: XCUIApplication) -> String {
@@ -88,6 +97,7 @@ final class VerifyBadgeUITests: XCTestCase {
         #else
         let app = launch(month: "7")
         sheet(app)
+        turnToWeather(app)
 
         // `containing` filters by *descendant*, and a StaticText is a leaf, so it
         // can never match one. `matching` filters the elements themselves.
@@ -127,6 +137,7 @@ final class VerifyBadgeUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-planMonth", "7", "-planDaysAhead", "60"]
         app.launch()
         sheet(app)
+        turnToWeather(app)
 
         let outOfRange = app.staticTexts["The forecast doesn't reach that date yet."]
         XCTAssertTrue(outOfRange.waitForExistence(timeout: 60),

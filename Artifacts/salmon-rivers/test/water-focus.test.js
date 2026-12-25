@@ -45,7 +45,7 @@ test('water focus: how it starts, ends and where the camera goes', () => {
   assert.match(mod, /var changed = first \|\| wf\.id !== id \|\| wf\.kind !== kind;/, 'moving between a river and an area keeps the stored camera');
   assert.match(mod, /if \(restore\) animateTo\(\{ s: w\.prev\.s, tx: w\.prev\.tx, ty: w\.prev\.ty \}\);/);
   // 12 percent padding each side, never closer than 8 times the opening scale, never past the state floor.
-  assert.match(mod, /var cap = wf\.kind === 'area' \? maxS : 8 \* s0;\s*var s = Math\.max\(minS, Math\.min\(Math\.min\(aw \/ \(w \* 1\.24\), ah \/ \(h \* 1\.24\)\), cap\)\);/);
+  assert.match(mod, /var cap = wf\.kind === 'river' \? 8 \* s0 : maxS;\s*var s = Math\.max\(minS, Math\.min\(Math\.min\(aw \/ \(w \* 1\.24\), ah \/ \(h \* 1\.24\)\), cap\)\);/);
   assert.match(mod, /if \(window\.innerWidth < 760\) p\.b = Math\.max\(p\.b, Math\.min\(sheet\.getBoundingClientRect\(\)\.height \|\| 0, H \* 0\.66\) \+ 8\);/, 'phones fit above the sheet');
   // Announced through a polite live region.
   assert.match(html, /<div class="sr" id="wfsay" role="status" aria-live="polite"><\/div>/);
@@ -61,7 +61,7 @@ test('water focus: how it starts, ends and where the camera goes', () => {
   assert.match(between('function openSheet(id) {', '/* ---- spot guide sheet'), /enterWater\(aid, null, false, 'area'\)/);
   assert.match(between('function openAccess(id) {', '/* ---- Seasons layer'), /enterWater\(wid, /);
   // Opening anything that is not on the river ends the focus.
-  assert.match(html, /if \(wid\) enterWater\(wid, view === 'reports' \? id : null, true\);\s*else if \(aid\) enterWater\(aid, null, true, 'area'\);\s*else leaveWater\(false\);/);
+  assert.match(html, /if \(wid\) enterWater\(wid, view === 'reports' \? id : null, true\);\s*else if \(aid\) enterWater\(aid, null, true, 'area'\);\s*else if \(lid\) enterWater\(lid, null, true, 'lake'\);\s*else leaveWater\(false\);/);
   assert.match(html, /function openList\(\) \{\s*clearRiver\(\); leaveWater\(true\);/);
 });
 

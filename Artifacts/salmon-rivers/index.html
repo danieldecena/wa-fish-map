@@ -786,6 +786,7 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
 <script src="creel.js"></script>
 <script src="typical.js"></script>
 <script src="marine-areas.js"></script>
+<script src="lake-outlines.js"></script>
 <script src="species-short.js"></script>
 <script src="season.js"></script>
 <script src="cluster.js"></script>
@@ -927,6 +928,13 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
     Object.keys(MARINE_AREAS).filter(function (id) { return TypicalData.areas[id] && MARINE_AREAS[id] && MARINE_AREAS[id].d; })
       .sort(function (a, b) { return abox(MARINE_AREAS[b]) - abox(MARINE_AREAS[a]); })
       .forEach(function (id) { ABY[id] = MARINE_AREAS[id]; el('path', { d: ABY[id].d, 'data-area': id }, atap); });
+  }
+  // Lakes (lake-outlines.js): the same hit polygons over the areas, one per lake that has a launch, shore site or pier on this map. Larger lakes first.
+  var LBY = {};
+  if (HAS_TYPICAL && typeof LAKE_OUTLINES !== 'undefined' && LAKE_OUTLINES) {
+    var ltap = el('g', { id: 'ltap' }, vp);
+    Object.keys(LAKE_OUTLINES.lakes).sort(function (a, b) { return LAKE_OUTLINES.lakes[b].acres - LAKE_OUTLINES.lakes[a].acres; })
+      .forEach(function (id) { LBY[id] = LAKE_OUTLINES.lakes[id]; el('path', { d: LBY[id].d, 'data-lake': id }, ltap); });
   }
   // One invisible hit path per named river, built once. Larger rivers are drawn last so they win where a creek runs into them.
   var TAPBY = {};
@@ -1185,7 +1193,7 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
   var v = { s: 1, tx: 0, ty: 0 };
   var minS = 1, maxS = 100, s0 = 1;
   var anim = null;
-  var wf = null;   // water focus (see "water focus" below): { kind: 'river' | 'area', id, rep, ids, list, prev }
+  var wf = null;   // water focus (see "water focus" below): { kind: 'river' | 'area' | 'lake', id, rep, ids, list, prev }
 
   function size() { var r = map.getBoundingClientRect(); W = r.width; H = r.height; }
   // The sheet's width plus its 12px margin on wide screens (it is a CSS variable that grows with the window), 0 on phones.
@@ -1423,7 +1431,7 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
           if (typ) {
             pn.cands = [tLabel(p.s), tShort(p.s)];
             // In a marine area's focus its sites may drop the rating word before they drop the name: the name is what tells the pins apart.
-            if (wf && wf.kind === 'area' && wf.ids[p.s.id]) pn.cands = [tLabel(p.s), p.s.name, tShort(p.s)];
+            if (wf && wf.kind !== 'river' && wf.ids[p.s.id]) pn.cands = [tLabel(p.s), p.s.name, tShort(p.s)];
           }
           else pn.cands = [spLabel(p.s), p.s.sc.v === -1 ? 'Not listed' : p.s.sc.word];
           shown.pins.push(pn.g);
@@ -1558,7 +1566,7 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
       if (tOn) TS.forEach(function (t) { olist.push({ kind: 't', t: t, st: os.t[t.id] }); });
       else if (fOn) wf.list.forEach(function (t) {
         // A marine area's piers and shore sites are already drawn by the Piers and shore layer when it is on (it is, unless Typical season steps in).
-        if (wf.kind === 'area' && t.kind !== 'launch' && layers.indexOf('access') >= 0) return;
+        if (wf.kind !== 'river' && t.kind !== 'launch' && layers.indexOf('access') >= 0) return;
         olist.push({ kind: 't', t: t, st: os.t[t.id] });
       });
       if (sOn) SP.forEach(function (t) { if (os.s[t.id].v !== -2) olist.push({ kind: 'spawn', t: t, st: os.s[t.id] }); });
@@ -1806,6 +1814,8 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
     if (n) { openSheet(n.getAttribute('data-id')); return; }
     var rv = view === 'reports' && tgt && tgt.closest ? tgt.closest('[data-river]') : null;
     if (rv) { openRiver(rv.getAttribute('data-river')); return; }
+    var lk = tgt && tgt.closest ? tgt.closest('[data-lake]') : null;
+    if (lk) { openLake(lk.getAttribute('data-lake')); return; }
     // Open water inside a marine area's outline (the hit polygons sit under every marker and river).
     var ar = tgt && tgt.closest ? tgt.closest('[data-area]') : null;
     if (ar) { openArea(ar.getAttribute('data-area')); return; }
@@ -2504,7 +2514,7 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
     toggleSpecies(false);
     applyStyles(); render();
     castRefresh();
-    if (mode === 'detail') fillSheet(selected); else if (mode === 'list') fillList(); else if (mode === 'area') fillArea(areaSel);
+    if (mode === 'detail') fillSheet(selected); else if (mode === 'list') fillList(); else if (mode === 'area') fillArea(areaSel); else if (mode === 'lake') fillLake(lakeSel);
     syncLink();
   }
   // One species dropdown for both modes. Closing hands focus back to the button, and opening puts it on the chosen species, so the keyboard never loses its place.
@@ -3118,10 +3128,27 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
     var t = TBY.get(id), a = t && t.site.area;
     return a && Object.prototype.hasOwnProperty.call(ABY, a) ? a : null;
   }
+  // The lake a site sits on, only if the lake has an outline to focus on.
+  function lakeOfSite(id) {
+    var l = HAS_TYPICAL && typeof LAKE_OUTLINES !== 'undefined' && LAKE_OUTLINES ? LAKE_OUTLINES.siteLake[id] : null;
+    return l && Object.prototype.hasOwnProperty.call(LBY, l) ? l : null;
+  }
+  var LAKESITES = null;
+  function lakeSites(id) {
+    if (!LAKESITES) {
+      LAKESITES = {};
+      if (HAS_TYPICAL) {
+        initTypical();
+        TS.forEach(function (t) { var l = lakeOfSite(t.id); if (l) (LAKESITES[l] = LAKESITES[l] || []).push(t); });
+        Object.keys(LAKESITES).forEach(function (k) { LAKESITES[k].sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; }); });
+      }
+    }
+    return LAKESITES[id] || [];
+  }
   function areaName(id) { return 'Marine Area ' + id; }
   function areaTitle(id) { return TypicalData.areas[id].title; }
   // What the focus is on, for the live region and the Back button: "Cowlitz River", "Marine Area 11".
-  function wfName(w) { return w.kind === 'area' ? areaName(w.id) : TAPBY[w.id].name; }
+  function wfName(w) { return w.kind === 'area' ? areaName(w.id) : w.kind === 'lake' ? LBY[w.id].name : TAPBY[w.id].name; }
   // The river a site sits on: a report site by its own river line (or the river of the same name), a Typical season site by siteRiver.
   function waterOfSite(id) {
     if (!TAP) return null;
@@ -3162,8 +3189,8 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
   }
   // On a site's sheet while its marine area is in focus: the area's other sites.
   function areaSitesHtml(id) {
-    if (!wf || wf.kind !== 'area' || !wf.ids[id] || wf.list.length < 2) return '';
-    return '<section class="wfacc"><h3>In ' + esc(areaName(wf.id)) + '</h3><div class="rows">' + siteRowsHtml(wf.list, id) + '</div></section>';
+    if (!wf || wf.kind === 'river' || !wf.ids[id] || wf.list.length < 2) return '';
+    return '<section class="wfacc"><h3>' + (wf.kind === 'lake' ? 'On ' : 'In ') + esc(wfName(wf)) + '</h3><div class="rows">' + siteRowsHtml(wf.list, id) + '</div></section>';
   }
   function wfBackHtml(id) {
     if (!wf || !wf.ids[id]) return '';
@@ -3173,6 +3200,7 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
   // The river's drawn extent in map units, parsed once from its path; a marine area's is in marine-areas.js (what the camera can show of it).
   function waterBox(id, kind) {
     if (kind === 'area') return ABY[id].bbox;
+    if (kind === 'lake') return LBY[id].bbox;
     var r = TAPBY[id];
     if (!r.box) {
       var n = r.d.match(/-?\d+(?:\.\d+)?/g) || [], x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -3189,7 +3217,7 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
     if (window.innerWidth < 760) p.b = Math.max(p.b, Math.min(sheet.getBoundingClientRect().height || 0, H * 0.66) + 8);
     var aw = Math.max(40, W - p.l - p.r), ah = Math.max(40, H - p.t - p.b);
     // A marine area is never small enough to need the cap (the smallest spans about 19 by 27 map units), so it fills the free area.
-    var cap = wf.kind === 'area' ? maxS : 8 * s0;
+    var cap = wf.kind === 'river' ? 8 * s0 : maxS;
     var s = Math.max(minS, Math.min(Math.min(aw / (w * 1.24), ah / (h * 1.24)), cap));
     var cx = (b[0][0] + b[1][0]) / 2, cy = (b[0][1] + b[1][1]) / 2;
     animateTo({ s: s, tx: p.l + aw / 2 - cx * s, ty: p.t + ah / 2 - cy * s });
@@ -3198,16 +3226,16 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
   // defer: set the state only (the card is about to be built), the camera moves on the call that follows once the sheet is open.
   function enterWater(id, rep, defer, kind) {
     kind = kind || 'river';
-    var area = kind === 'area', r = area ? ABY[id] : TAPBY[id];
+    var area = kind === 'area', lake = kind === 'lake', r = area ? ABY[id] : lake ? LBY[id] : TAPBY[id];
     if (!r) return;
     var first = !wf;
     if (first) wf = { prev: { s: v.s, tx: v.tx, ty: v.ty }, need: false };
     var changed = first || wf.id !== id || wf.kind !== kind;
-    wf.kind = kind; wf.id = id; wf.rep = rep || (changed ? null : wf.rep); wf.list = area ? areaSites(id) : waterSites(id);
+    wf.kind = kind; wf.id = id; wf.rep = rep || (changed ? null : wf.rep); wf.list = area ? areaSites(id) : lake ? lakeSites(id) : waterSites(id);
     wf.ids = {}; wf.list.forEach(function (t) { wf.ids[t.id] = 1; });
     appEl.classList.add('focus-water');
     appEl.setAttribute('data-focus', kind);
-    if (area) {
+    if (area || lake) {
       aselFill.setAttribute('d', r.d); aselCase.setAttribute('d', r.d); aselLine.setAttribute('d', r.d); asel.style.display = '';
       rsel.style.display = 'none';
     } else {
@@ -3277,6 +3305,7 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
     if (!wf) return;
     var id = wf.id, rep = wf.rep;
     if (wf.kind === 'area') openArea(id);
+    else if (wf.kind === 'lake') openLake(id);
     else if (view === 'reports' && rep) openSheet(rep); else openRiver(id);
     fitWater();
   }
@@ -3329,6 +3358,35 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
     enterWater(id, null, false, 'area');
     syncLink();
   }
+  /* ---- lake card: how big it is, what WDFW lists there, and the launches and shore sites on it ---- */
+  var lakeSel = null;
+  function fillLake(id) {
+    var a = LBY[id], list = lakeSites(id);
+    $('#stitle').textContent = a.name;
+    var acres = a.acres < 10 ? a.acres : Math.round(a.acres).toLocaleString('en-US');
+    var head = '<div class="head"><p>' + esc(a.county + ' County · ' + acres + ' acres') + '</p></div>';
+    var shield = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.2l6 2.3v4.6c0 4-2.5 6.7-6 8.2-3.5-1.5-6-4.2-6-8.2V4.5z"/><path d="M10 6.8v4M10 13.4v.1"/></svg>';
+    var acts = '<div class="acts"><a class="ico" href="https://wdfw.wa.gov/fishing/regulations" target="_blank" rel="noopener">' + ICO.rules + '<span>WDFW rules</span></a></div>';
+    $('#sbody').innerHTML = head + acts +
+      (a.species.length ? '<section><h3>Lake facts (WDFW)</h3><p>' + esc(a.species.join(', ')) + '</p></section>' : '') +
+      '<p class="miss">Lake outline: USGS National Hydrography Dataset.</p>' +
+      (list.length ? '<section class="wfacc"><h3>Access on this lake (' + list.length + ')</h3><div class="rows">' + siteRowsHtml(list) + '</div></section>' : '') +
+      '<section class="advisory">' + shield + '<div><h3>Before you go</h3><p>Seasons and limits change year to year and can close with little notice. Confirm this water’s rules on WDFW before you fish.</p></div></section>' +
+      typicalFootHtml();
+    $('#sbody').scrollTop = 0;
+  }
+  function openLake(id) {
+    if (!Object.prototype.hasOwnProperty.call(LBY, id)) return;
+    clearRiver();
+    selected = null; mode = 'lake'; lakeSel = id; spotSel = null; seasonSel = null; accessSel = null;
+    fillLake(id);
+    showSheet();
+    $('#listbtn').setAttribute('aria-expanded', 'false');
+    applyStyles();
+    render();
+    enterWater(id, null, false, 'lake');
+    syncLink();
+  }
   function openRiver(id) {
     if (!Object.prototype.hasOwnProperty.call(TAPBY, id)) return;
     var r = TAPBY[id];
@@ -3361,9 +3419,10 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
   }
   function openSheet(id) {
     clearRiver();
-    var wid = waterOfSite(id), aid = !wid && view === 'typical' ? areaOfSite(id) : null;
+    var wid = waterOfSite(id), aid = !wid && view === 'typical' ? areaOfSite(id) : null, lid = !wid && !aid && view === 'typical' ? lakeOfSite(id) : null;
     if (wid) enterWater(wid, view === 'reports' ? id : null, true);
     else if (aid) enterWater(aid, null, true, 'area');
+    else if (lid) enterWater(lid, null, true, 'lake');
     else leaveWater(false);
     selected = id; mode = 'detail'; spotSel = null; seasonSel = null; accessSel = null;
     fillSheet(id);
@@ -3374,6 +3433,7 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
     if (wid) { render(); enterWater(wid, view === 'reports' ? id : null); syncLink(); return; }
     // In a marine area: the whole area comes into view the same way.
     if (aid) { render(); enterWater(aid, null, false, 'area'); syncLink(); return; }
+    if (lid) { render(); enterWater(lid, null, false, 'lake'); syncLink(); return; }
     var s = siteOf(id);
     var wide = window.innerWidth >= 760;
     var sh = sheet.getBoundingClientRect().height || 0;
@@ -3478,18 +3538,20 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
   function openAccess(id) {
     if (!accessOf(id)) return;
     clearRiver();
-    var wid = TAP && TAP.siteRiver && TAPBY[TAP.siteRiver[id]] ? TAP.siteRiver[id] : null, aid = !wid ? areaOfSite(id) : null;
-    if (!wid && !aid) leaveWater(false);
+    var wid = TAP && TAP.siteRiver && TAPBY[TAP.siteRiver[id]] ? TAP.siteRiver[id] : null, aid = !wid ? areaOfSite(id) : null, lid = !wid && !aid ? lakeOfSite(id) : null;
+    if (!wid && !aid && !lid) leaveWater(false);
     selected = null; mode = 'access'; spotSel = null; seasonSel = null; accessSel = id;
     // Set before the sheet is built, so the sheet knows to offer "Back to".
     if (wid && !(wf && wf.kind === 'river' && wf.id === wid)) enterWater(wid, null, true);
     else if (aid && !(wf && wf.kind === 'area' && wf.id === aid)) enterWater(aid, null, true, 'area');
+    else if (lid && !(wf && wf.kind === 'lake' && wf.id === lid)) enterWater(lid, null, true, 'lake');
     fillAccess(id);
     showSheet();
     $('#listbtn').setAttribute('aria-expanded', 'false');
     render();
     if (wid) enterWater(wid, wf && wf.id === wid ? wf.rep : null);
     else if (aid) enterWater(aid, null, false, 'area');
+    else if (lid) enterWater(lid, null, false, 'lake');
     syncLink();
   }
   /* ---- Seasons layer: its own month (Spawning lends its ribbon month instead), and the season sheet ---- */
@@ -3866,7 +3928,7 @@ details.srcs summary { cursor: pointer; min-height: 44px; display: flex; align-i
     if (!me) listSort = 'best';
     syncMeUi();
     render();
-    if (mode === 'detail') fillSheet(selected); else if (mode === 'list') fillList(); else if (mode === 'river') fillRiver(riverSel); else if (mode === 'spot') fillSpot(spotSel); else if (mode === 'season') fillSeason(seasonSel); else if (mode === 'access') fillAccess(accessSel); else if (mode === 'area') fillArea(areaSel);
+    if (mode === 'detail') fillSheet(selected); else if (mode === 'list') fillList(); else if (mode === 'river') fillRiver(riverSel); else if (mode === 'spot') fillSpot(spotSel); else if (mode === 'season') fillSeason(seasonSel); else if (mode === 'access') fillAccess(accessSel); else if (mode === 'area') fillArea(areaSel); else if (mode === 'lake') fillLake(lakeSel);
   }
   function setMeFromScreen(px, py) {
     var mx = (px - v.tx) / v.s, my = (py - v.ty) / v.s;
@@ -4158,8 +4220,8 @@ html:not(.touched):has(.hints .hint:not([hidden])) .depthchip, html:has(#hint:no
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --wf-scrim: rgba(0,0,0,.42); --wf-area-fill: rgba(64,196,222,.1); } }
 :root[data-theme="dark"] { --wf-scrim: rgba(0,0,0,.42); --wf-area-fill: rgba(64,196,222,.1); }
 /* A marine area: open water takes a tap (hit polygons under the rivers and markers, see ABY), and in focus its outline is a halo-cased accent line over a very faint fill. */
-#atap path { fill: transparent; fill-rule: evenodd; pointer-events: fill; }
-#map:not(.drag) #atap path { cursor: pointer; }
+#atap path, #ltap path { fill: transparent; fill-rule: evenodd; pointer-events: fill; }
+#map:not(.drag) #atap path, #map:not(.drag) #ltap path { cursor: pointer; }
 #asel path { stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 #asel .fill { fill: var(--wf-area-fill); fill-rule: evenodd; stroke: none; }
 #asel .casing { fill: none; stroke: var(--halo); stroke-width: 5px; opacity: .85; }

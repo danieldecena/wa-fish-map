@@ -18,9 +18,8 @@ Input (read-only): WAFishMap/Resources/rivers.json. Output: window.GEO with
 Numbers are written the way JSON.stringify writes them (100, not 100.0), so the
 file is byte-identical to the published geo.js.
 
-WARNING (2026-12-23): against today's rivers.json the output is NOT identical to
-the committed geo.js (the Cowlitz and Lewis highlights and base orders 4 to 6
-differ). Write to another file and compare before replacing geo.js.
+Checked 2026-12-24: the output is byte-identical to the live page's geo.js. The
+repo had kept the copy from before the 2026-10-20 clipping described below.
 
 History: this was the session script that first built the map (2026-10-18). On
 2026-10-20 the Cowlitz and Lewis highlights were clipped to the reaches their

@@ -344,8 +344,8 @@ Timings are the Motion tokens the page already uses.
 
 ## Open items
 
-- Kingston Public Pier sits on Area 9's edge but the app's rule assigns it to
-  Area 10, so it fades when Area 9 is lit. Correct or not.
+- Resolved 2026-12-24: Kingston Public Pier is in Area 10, 2.3 km from Area 9
+  in WDFW's own layer, so it is right that it fades when Area 9 is lit.
 - The mockup canvas still shows the phone-chat design and is now out of date.
 - Where the species note goes now that it is off the card (dropped, or behind
   a tap on the species page).

@@ -1,15 +1,9 @@
 ## Tasks
-- [ ] [you] Try the spotlight card on your phone
 - [ ] [you] Try live reload from an Xcode opened by InjectionNext
 - [ ] Retake the App Review recording for the card
-- [ ] Card: move Directions in Maps from under Rules to Spot
-- [ ] Card: tide heights wrap onto two lines at large text
 - [ ] [you] Hand-test whether a pin's 44pt tap area works on the phone
 - [ ] Map colours: most areas read Fair; decide on PR 47's scoring plan
-- [ ] Check Kingston Public Pier's marine area against WDFW's boundary
 - [ ] Update the spotlight mockup canvas to the 2026-12-13 decisions
-- [ ] Water focus for lakes (needs outlines from NHD or WDFW)
-- [ ] Read the river rules on the live map (a re-verify is running)
 - [ ] Puget Sound river reports: repeat the sourcing pass (spec 2026-10-26-puget-river-reports) when new shop or guide reports appear; a river is added only with a report at most 21 days old (Skagit added 2026-10-26 on the Confluence Fly Shop's Oct 10 report; replace it when a fresher one appears). First pass: docs/research/2026-10-26-puget-river-reports.md. Last pass 2026-12-23 (docs/research/2026-12-23-river-reports.md): next, on or about Jan 1, drop or mark release-only the Lower Columbia coho rating.
 - [ ] River rules: re-read before Mar 15, 2027 (Wind and Drano winter rows end); add the Apr 1 rules
 
@@ -19,9 +13,20 @@
 
 ## Completed
 
+### 2026-12-24 — cleared from Tasks
+
+- [x] Check Kingston Public Pier's marine area against WDFW's boundary -- Area 10 is correct
+- [x] Read the river rules on the live map (a re-verify is running) -- done by the Dec 11 re-read; live copy matches
+
 ### 2026-12-23 — cleared from Tasks
 
+- [x] Water focus for lakes (needs outlines from NHD or WDFW) -- published 2026-12-23
+- [x] Check whether a late location fix overrides the camera fit on a selection -- d8914d1
+- [x] WeatherKit device tests: page to the weather page before asserting -- 8c113d9
+- [x] Card: move Directions in Maps from under Rules to Spot -- b7f617d
+- [x] Card: tide heights wrap onto two lines at large text -- 186d2df
 - [x] Spotlight card: named page sections and a wider card -- dd2e422
+- [x] [you] Try the spotlight card on your phone -- 2026-12-23
 - [x] Depth shading layer (version 50)
 - [x] Water focus for marine areas (version 49)
 - [x] [you] Review and merge PR 163 (includes 162)
