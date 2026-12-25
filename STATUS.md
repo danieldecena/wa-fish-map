@@ -147,12 +147,20 @@
 
 - Spotlight card: retake the App Store screenshots and review recording for the next version; 1.1 in App Review has the old card.
 - River rules: next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
-- Merge PR 182 then 183: lake water focus is live on the map but not yet on `main`.
+- Merge PR 183 (it already contains 182), then the marine colour scale PR stacked on it. The new colours are live on the web map (version 67) but not on `main`.
 
 Everything else open lives in `TASKS.md`; run `~/bin/tasks-box.sh` for the
 current counts rather than trusting a number written here.
 
 ## Decision log
+
+### 2026-12-24 (stricter colour scale for marine areas)
+- Decided (Daniel): the All-species colour of a marine area is best + 0.5 x second + 0.25 x third; Prime at 4 (a peak plus a good species), Good at 2.75, Fair at 1.5. PR 47 had Prime at 3.75, which painted 8 of 16 areas red in September.
+- Measured over 192 area-months, 2026: Fair 54.7% to 40.1%, Good 20.8% to 26.0%, Prime 1.0% to 10.4%, Slow unchanged; at most 5 areas Prime in a month; no two areas read alike all year.
+- Decided (mine): lakes and rivers keep the average. The new score would have taken lakes on the statewide list from 3% Prime to 73% in September, which PR 47 never measured.
+- App and web page changed together. Published to the web map the same day at Daniel's word (version 67).
+- Decided (Daniel): drop the spotlight mockup update; the shipped card is the reference.
+- Checks: 476 app unit tests, 269 web tests, the full page check, and the app looked at once on the simulator (dark, December). App Store screenshots now show old colours.
 
 ### 2026-12-24 (live map compared with the repo, file by file)
 - The live `river-rules.js` is byte-identical to the copy re-read against WDFW on 2026-12-11, so that task is closed. WDFW was not re-read today.

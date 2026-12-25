@@ -15,7 +15,7 @@ const PINNED = [
   'peakMonthIsExcellent', 'goodMonthIsGood', 'shoulderMonthIsFair', 'offSeasonIsPoor', 'decemberJanuaryWrapsAround',
   'areaRatingTakesBestSpecies', 'areaRatingIsPoorWithNoSpecies', 'inSeasonIsSortedBestFirstAndExcludesOffSeason',
   'flaggedMonthCapsPeakToFair', 'unflaggedMonthKeepsFullRating', 'capNeverRaisesAWeakRating',
-  'namedSpeciesRatingIsExactMatchOnly', 'breadthRatingAveragesTheTopThreeSpecies', 'breadthRatingKeepsASingleSpeciesSpotAtItsOwnRating',
+  'namedSpeciesRatingIsExactMatchOnly', 'marineRatingLeadsWithTheBestSpecies', 'marineRatingCutoffs', 'freshwaterRatingAveragesTheTopThreeSpecies', 'breadthRatingKeepsASingleSpeciesSpotAtItsOwnRating',
   'oddRowRatesExcellentInAnOddYearAndPoorInAnEvenYear', 'rowWithoutYearsIsUnaffectedByEitherYear',
   'matchesParentheticalVariants', 'matchingIsCaseInsensitive', 'doesNotMatchUnrelatedSpecies',
   'multipleMatchingRowsUnionMonthsAndJoinReasons', 'rowCanOptOutOfTheTable', 'areaOfOnlyFlaggedSpeciesCapsToFair',
@@ -71,20 +71,46 @@ test('flaggedMonthCapsPeakToFair, unflaggedMonthKeepsFullRating, capNeverRaisesA
 
 test('namedSpeciesRatingIsExactMatchOnly', () => {
   const rows = [st(row('Chinook Salmon', [8])), st(row('Chinook Salmon (ocean)', [6])), st(row('Coho', [], [8]))];
-  // All is the breadth rating: Prime, Slow, Good average to Good.
-  assert.equal(S.areaRating(rows, 8, null), S.GOOD);
+  // All is the breadth rating: a peak with one good species behind it is Prime in a marine area; a lake averages to Good.
+  assert.equal(S.areaRating(rows, 8, null, true), S.EXCELLENT);
+  assert.equal(S.areaRating(rows, 8, null, false), S.GOOD);
   assert.equal(S.areaRating(rows, 8, 'Chinook Salmon'), S.EXCELLENT);
   assert.equal(S.areaRating(rows, 8, 'Chinook Salmon (ocean)'), S.POOR);
   assert.equal(S.areaRating(rows, 8, 'Coho'), S.GOOD);
   assert.equal(S.areaRating(rows, 8, 'Lingcod'), null);
 });
 
-test('breadthRatingAveragesTheTopThreeSpecies', () => {
+test('marineRatingLeadsWithTheBestSpecies', () => {
   const rows = ['A', 'B', 'C'].map(n => st(row(n, [9]))).concat([st(row('D', [3]))]);
-  assert.equal(S.breadthRating(rows, 9), S.EXCELLENT);
+  assert.equal(S.marineRating(rows, 9), S.EXCELLENT);
   // One peak among slow species is no longer Prime, as max would say.
   assert.equal(Math.max(...rows.map(r => S.speciesRating(r, 3))), S.EXCELLENT);
-  assert.equal(S.breadthRating(rows, 3), S.FAIR);
+  assert.equal(S.marineRating(rows, 3), S.GOOD);
+});
+
+test('marineRatingCutoffs', () => {
+  const rating = (peak, good, shoulder) => S.marineRating([
+    ...Array.from({ length: peak }, (_, i) => st(row('P' + i, [6]))),
+    ...Array.from({ length: good }, (_, i) => st(row('G' + i, [], [6]))),
+    ...Array.from({ length: shoulder }, (_, i) => st(row('S' + i, [7]))),
+    st(row('Off', [1]))
+  ], 6);
+  assert.equal(rating(1, 1, 0), S.EXCELLENT);
+  assert.equal(rating(1, 0, 2), S.GOOD);
+  assert.equal(rating(0, 2, 0), S.GOOD);
+  assert.equal(rating(0, 1, 2), S.GOOD);
+  assert.equal(rating(0, 1, 1), S.FAIR);
+  assert.equal(rating(0, 1, 0), S.FAIR);
+  assert.equal(rating(0, 0, 2), S.FAIR);
+  assert.equal(rating(0, 0, 1), S.POOR);
+});
+
+test('freshwaterRatingAveragesTheTopThreeSpecies, and siteView picks the scale by the kind of water', () => {
+  const rows = [row('A', [9]), row('B', [], [9]), row('C', [], [9])];
+  assert.equal(S.breadthRating(rows.map(r => st(r)), 9), S.GOOD);
+  const prep = S.prepare({ seasonRisk: [], guides: [{ kind: 'marine', rows }, { kind: 'fresh', rows }] }, 2026);
+  assert.equal(S.siteView(prep, { guide: 0 }, 9, null).r, 'prime');
+  assert.equal(S.siteView(prep, { guide: 1 }, 9, null).r, 'good');
 });
 
 test('breadthRatingKeepsASingleSpeciesSpotAtItsOwnRating', () => {

@@ -30,18 +30,18 @@ test('too few rated sites is not "most"', () => {
   assert.equal(S.mostlySame(rep('good', 10)), true);
 });
 
-test('computed from the data: October All species fires, July All species does not', () => {
+test('computed from the data: September All species fires, July All species does not', () => {
   const share = (month, species) => {
     const prep = S.prepare(T, 2026);
     return T.sites.map(s => S.siteView(prep, s, month, species).r);
   };
-  const oct = S.agreement(share(10, null));
-  assert.ok(oct.n > 500, `${oct.n} rated sites`);
-  assert.equal(S.mostlySame(share(10, null)), true, `October: ${oct.r} ${(oct.share * 100).toFixed(0)}%`);
+  const sep = S.agreement(share(9, null));
+  assert.ok(sep.n > 500, `${sep.n} rated sites`);
+  assert.equal(S.mostlySame(share(9, null)), true, `September: ${sep.r} ${(sep.share * 100).toFixed(0)}%`);
   const jul = S.agreement(share(7, null));
   assert.equal(S.mostlySame(share(7, null)), false, `July: ${jul.r} ${(jul.share * 100).toFixed(0)}%`);
-  // The bundled data decides it: nothing about October or "good" is written into the page.
-  assert.doesNotMatch(html, /mostlySame\([^)]*(10|'good')/);
+  // The bundled data decides it: nothing about September or "good" is written into the page.
+  assert.doesNotMatch(html, /mostlySame\([^)]*(9|'good')/);
 });
 
 test('the sentence is defined once, shown only in Typical season and All species, and never stored as visible', () => {

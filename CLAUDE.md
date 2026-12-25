@@ -28,7 +28,8 @@ their best/good months. It drives:
 
 - the blue→amber→orange→red marker/rating (`FishingRating`, computed by month in
   `Fishery.swift` — pure and unit-tested; the *view* injects `Calendar` month, the
-  logic never reads the clock)
+  logic never reads the clock). All species: marine areas use a weighted score
+  of the best three, lakes and rivers their average (`breadthRating`, 2026-12-24)
 - the tap-a-launch card (`Spotlight/SelectionCard.swift`): NOAA high/low tides
   for the nearest station, what's biting now, best months, and the protected-area
   notice.

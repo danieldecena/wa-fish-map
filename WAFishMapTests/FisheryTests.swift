@@ -168,15 +168,15 @@ struct FisheryTests {
             SpeciesSeason(species: "Chinook Salmon (ocean)", bestMonths: [6]),
             SpeciesSeason(species: "Coho", bestMonths: [], goodMonths: [8]),
         ])
-        // All is the breadth rating: Prime, Slow, Good average to Good.
-        #expect(area.rating(inMonth: 8, species: nil) == .good)
+        // All is the breadth rating: a peak with one good species behind it is Prime.
+        #expect(area.rating(inMonth: 8, species: nil) == .excellent)
         #expect(area.rating(inMonth: 8, species: "Chinook Salmon") == .excellent)
         #expect(area.rating(inMonth: 8, species: "Chinook Salmon (ocean)") == .poor)
         #expect(area.rating(inMonth: 8, species: "Coho") == .good)
         #expect(area.rating(inMonth: 8, species: "Lingcod") == nil)
     }
 
-    @Test func breadthRatingAveragesTheTopThreeSpecies() {
+    @Test func marineRatingLeadsWithTheBestSpecies() {
         let area = AreaFishery(areaName: "13", species: [
             SpeciesSeason(species: "A", bestMonths: [9]),
             SpeciesSeason(species: "B", bestMonths: [9]),
@@ -187,11 +187,54 @@ struct FisheryTests {
         #expect(area.breadthRating(inMonth: 9) == .excellent)
         // One peak among slow species is no longer Prime, as max would say.
         #expect(area.rating(inMonth: 3) == .excellent)
-        #expect(area.breadthRating(inMonth: 3) == .fair)
+        #expect(area.breadthRating(inMonth: 3) == .good)
+    }
+
+    @Test func marineRatingCutoffs() {
+        // Species rated good, on the shoulder, and off in June.
+        func rating(peak: Int = 0, good: Int = 0, shoulder: Int = 0) -> FishingRating {
+            let rows = (0..<peak).map { SpeciesSeason(species: "P\($0)", bestMonths: [6]) }
+                + (0..<good).map { SpeciesSeason(species: "G\($0)", bestMonths: [], goodMonths: [6]) }
+                + (0..<shoulder).map { SpeciesSeason(species: "S\($0)", bestMonths: [7]) }
+                + [SpeciesSeason(species: "Off", bestMonths: [1])]
+            return AreaFishery(areaName: "9", species: rows).breadthRating(inMonth: 6)
+        }
+        #expect(rating(peak: 1, good: 1) == .excellent)
+        #expect(rating(peak: 1, shoulder: 2) == .good)
+        #expect(rating(good: 2) == .good)
+        #expect(rating(good: 1, shoulder: 2) == .good)
+        #expect(rating(good: 1, shoulder: 1) == .fair)
+        #expect(rating(good: 1) == .fair)
+        #expect(rating(shoulder: 2) == .fair)
+        #expect(rating(shoulder: 1) == .poor)
+    }
+
+    @Test func freshwaterRatingAveragesTheTopThreeSpecies() {
+        let lake = AreaFishery(areaName: "freshwater", species: [
+            SpeciesSeason(species: "A", bestMonths: [9]),
+            SpeciesSeason(species: "B", bestMonths: [], goodMonths: [9]),
+            SpeciesSeason(species: "C", bestMonths: [], goodMonths: [9]),
+        ])
+        // Prime in a marine area; a lake keeps the average.
+        #expect(lake.breadthRating(inMonth: 9) == .good)
+    }
+
+    /// The point of the marine scale: all four colours are used, and red never
+    /// covers a third of the state's areas in one month.
+    @Test func shippedMarineAreasSpreadAcrossTheScale() throws {
+        let url = try #require(Bundle.main.url(forResource: "fisheries", withExtension: "json"))
+        let guide = try JSONDecoder().decode(FisheryGuide.self, from: Data(contentsOf: url))
+            .resolvingSeasonRisk().resolvingYear(2026)
+        #expect(guide.areas.count == 16)
+        let byMonth = (1...12).map { m in guide.areas.map { $0.breadthRating(inMonth: m) } }
+        let all = byMonth.flatMap { $0 }
+        #expect(Set(all) == [.poor, .fair, .good, .excellent])
+        #expect(all.filter { $0 == .fair }.count < all.count / 2)
+        #expect(byMonth.allSatisfy { $0.filter { $0 == .excellent }.count <= 5 })
     }
 
     @Test func breadthRatingKeepsASingleSpeciesSpotAtItsOwnRating() {
-        let lake = AreaFishery(areaName: "Lake", species: [SpeciesSeason(species: "Kokanee", bestMonths: [6])])
+        let lake = AreaFishery(areaName: "freshwater", species: [SpeciesSeason(species: "Kokanee", bestMonths: [6])])
         #expect(lake.breadthRating(inMonth: 6) == .excellent)
         #expect(AreaFishery(areaName: "x", species: []).breadthRating(inMonth: 6) == .poor)
     }
