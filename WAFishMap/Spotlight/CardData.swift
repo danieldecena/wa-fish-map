@@ -14,6 +14,8 @@ struct CardData {
     /// What the card lists and gives a page each.
     var species: [SpeciesSeason] = []
     var hiddenSpeciesCount = 0
+    /// Said when the pin's colour is not the best listed fish's own rating.
+    var ratingNote: String?
     /// Said on the first page when there is no species to list.
     var emptyMessage = ""
     var extras: [CardPage] = []
@@ -93,6 +95,11 @@ struct CardData {
         self.fishery = fishery
         rating = fishery?.rating(inMonth: month, species: filter)
         species = fishery?.inSeason(month: month) ?? []
+        if filter == nil, let fishery, let rating, let best = species.first, best.rating(inMonth: month) != rating {
+            let verb = fishery.areaName == "freshwater" ? "averages" : "weighs"
+            let fish = fishery.species.count < 3 ? "the fish" : "the best three fish"
+            ratingNote = "\(rating.label) overall. The colour \(verb) \(fish) here."
+        }
         hiddenSpeciesCount = (fishery?.species.count ?? 0) - species.count
         emptyMessage = fishery == nil ? Self.noGuidance : Self.nothingPeaking
     }
@@ -118,7 +125,10 @@ struct CardData {
         var data = CardData(title: pier.name, subtitle: "Public fishing pier · \(pier.countyName) County")
         data.fill(model.fishery(for: pier), month: month, filter: filter)
         data.isClosed = pier.isClosed
-        if pier.isClosed { data.rating = nil }
+        if pier.isClosed {
+            data.rating = nil
+            data.ratingNote = nil
+        }
         data.pier = pier
         data.coordinate = pier.coordinate
         data.isMarine = model.isMarine(pier)
