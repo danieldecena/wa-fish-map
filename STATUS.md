@@ -145,7 +145,7 @@
 
 ## Next Up
 
-- Merge PRs 183 to 188 in that order with "Create a merge commit" (they are stacked; a squash makes the next one conflict). Daniel tested the app on 2026-12-24: looks good.
+- Next app version: PRs 182 to 188 are on `main` and tested on the simulator; no TestFlight build has them yet.
 - Spotlight card: new App Store pictures are ready for the next version; the review recording is not. 1.1 in App Review has the old card.
 - River rules: next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
 
