@@ -4,7 +4,6 @@
 - [ ] [you] Hand-test whether a pin's 44pt tap area works on the phone
 - [ ] Map colours: most areas read Fair; decide on PR 47's scoring plan
 - [ ] Update the spotlight mockup canvas to the 2026-12-13 decisions
-- [ ] Read the river rules on the live map (a re-verify is running)
 - [ ] Puget Sound river reports: repeat the sourcing pass (spec 2026-10-26-puget-river-reports) when new shop or guide reports appear; a river is added only with a report at most 21 days old (Skagit added 2026-10-26 on the Confluence Fly Shop's Oct 10 report; replace it when a fresher one appears). First pass: docs/research/2026-10-26-puget-river-reports.md. Last pass 2026-12-23 (docs/research/2026-12-23-river-reports.md): next, on or about Jan 1, drop or mark release-only the Lower Columbia coho rating.
 - [ ] River rules: re-read before Mar 15, 2027 (Wind and Drano winter rows end); add the Apr 1 rules
 
@@ -17,6 +16,7 @@
 ### 2026-12-24 — cleared from Tasks
 
 - [x] Check Kingston Public Pier's marine area against WDFW's boundary -- Area 10 is correct
+- [x] Read the river rules on the live map (a re-verify is running) -- done by the Dec 11 re-read; live copy matches
 
 ### 2026-12-23 — cleared from Tasks
 
