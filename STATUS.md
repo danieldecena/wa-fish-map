@@ -154,6 +154,14 @@ current counts rather than trusting a number written here.
 
 ## Decision log
 
+### 2026-12-24 (card design: fewer pages, solid background, key in the popover)
+- Decided (Daniel), after a photographed review of every screen: fewer card pages, a calmer card background, and the colour key in the (i) popover. Not chosen: showing the plan date in the top bar, and the rating word with best months on out-of-season cards.
+- Pages: sunrise and sunset join the weather page, written directions go under the Directions button, the colour key goes to the foot of Rules. A lake launch has 5 pages, was 9. Wind, rain and air sit side by side so the Apple Weather mark stays in view (5.2.5).
+- Background: `DS.Surface.card`, the grouped background at 88% over the glass. Bare glass went green over land.
+- Also: the popover's first line was cut short; the Directions button's words are dark on its pale dark-mode fill.
+- Checks: the full test plan except the two probes; photographed light, dark and at extra-extra-extra-large text. Not checked: a real phone, a small phone, accessibility text sizes.
+- TestFlight 1.1 (5) is in the Internal group, from before this change. The App Store pictures show the old card background and need retaking.
+
 ### 2026-12-24 (card explains its colour, labels clear the area tag, new store pictures)
 - Card: one line under "What's biting" when the pin's colour differs from the best fish listed ("Good overall. The colour weighs the best three fish here."; lakes "averages"). Not shown with a species filter, on closed piers or on rivers.
 - Card: page dots clear 3:1, and the current one is larger and in the link colour. `.primary` drew fainter than the others on the glass, seen only in a screenshot. At the largest text sizes the gap above a badge is wider than the one below it.

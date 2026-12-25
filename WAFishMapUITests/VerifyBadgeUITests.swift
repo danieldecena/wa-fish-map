@@ -33,13 +33,11 @@ final class VerifyBadgeUITests: XCTestCase {
                       file: file, line: line)
     }
 
-    /// Weather has its own page, the last one before the colour key and the
-    /// rules, so two steps back from Rules reaches it without waiting on a fetch.
+    /// Weather is the last page before the rules, so one step back from Rules
+    /// reaches it without waiting on a fetch.
     private func turnToWeather(_ app: XCUIApplication) {
         app.descendants(matching: .any)["cardSectionRules"].firstMatch.tap()
-        let previous = app.descendants(matching: .any)["cardPreviousButton"].firstMatch
-        previous.tap()
-        previous.tap()
+        app.descendants(matching: .any)["cardPreviousButton"].firstMatch.tap()
     }
 
     /// A failure that only says "not found" cannot tell a missing value from a

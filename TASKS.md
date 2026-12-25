@@ -1,4 +1,5 @@
 ## Tasks
+- [ ] Retake the App Store pictures for the solid card
 - [ ] [you] Merge PRs 183 to 188 in order, as merge commits
 - [ ] [you] Try live reload from an Xcode opened by InjectionNext
 - [ ] Retake the App Review recording for the card

@@ -34,7 +34,7 @@ struct CardDataTests {
         let data = try #require(card(.selection(.pin(site.id)), model))
         #expect(data.title == site.facilityName)
         #expect(data.extras.contains(.access))
-        #expect(data.extras.contains(.daylight) && data.extras.contains(.weather))
+        #expect(data.extras.last == .weather)
         // The sample has no protected-area layer, and that must be said.
         #expect(data.extras.first == .protectedArea)
     }

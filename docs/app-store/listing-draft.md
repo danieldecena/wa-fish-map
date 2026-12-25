@@ -87,6 +87,10 @@ Privacy
 
 1.1 was submitted 2026-12-23 without a screen recording. If App Review asks about WeatherKit, record the card's "Wind & rain" page on a physical iPhone and attach it with the reply.
 
+**Next version: change these review notes first** (they describe 1.1):
+- Step 4: the rating colour key is now in the (i) popover and at the foot of every card's Rules page.
+- WeatherKit: the "Wind & rain" page also shows sunrise and sunset, and is two presses of the left arrow from a pin's first page, not three.
+
 ## App Privacy questionnaire (ASC) — fill exactly
 
 | Question | Answer |

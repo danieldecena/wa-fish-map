@@ -97,9 +97,6 @@ final class SpotlightUITests: XCTestCase {
                       "No Directions with the launch facts. On screen: \(Self.labels(app))")
         element(app, "cardSectionRules").tap()
         XCTAssertTrue(element(app, "wdfwLink").waitForExistence(timeout: 10))
-        element(app, "cardPreviousButton").tap()
-        XCTAssertTrue(app.staticTexts["Colour key"].waitForExistence(timeout: 10),
-                      "Not on the colour key page. On screen: \(Self.labels(app))")
         XCTAssertFalse(element(app, "directionsButton").exists, "Directions is still under Rules.")
     }
 

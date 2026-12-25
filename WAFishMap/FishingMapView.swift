@@ -653,6 +653,9 @@ struct FishingMapView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Tap a launch for what's biting. Guidance only — verify seasons in the Fish Washington app.")
                     .font(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
+                RatingLegend()
+                    .accessibilityIdentifier("ratingKey")
                 // Was a permanent line in the header. It belongs where
                 // someone has asked for an explanation.
                 Label(timeOfDay.lightHint, systemImage: timeOfDay.symbol)
@@ -670,7 +673,8 @@ struct FishingMapView: View {
                 }
             }
             .padding()
-            .frame(maxWidth: 280)
+            // Fixed, not a maximum: the popover takes its height from this width.
+            .frame(width: 280)
             .presentationCompactAdaptation(.popover)
         }
     }
@@ -724,16 +728,22 @@ struct FishingMapView: View {
 /// Rounded on both size classes so the bars float over the map instead of
 /// spanning edge-to-edge on iPhone.
 struct GlassCard: ViewModifier {
+    /// Between the glass and the content, for a card that is read, not glanced at.
+    let fill: Color
     @Environment(\.colorSchemeContrast) private var contrast
+
+    init(fill: Color = .clear) { self.fill = fill }
 
     func body(content: Content) -> some View {
         // Increase Contrast: nothing of the map behind the words.
         if contrast == .increased {
             content.background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 14))
         } else if #available(iOS 26.0, *) {
-            content.glassEffect(.regular, in: .rect(cornerRadius: 14))
+            content.background(fill, in: .rect(cornerRadius: 14))
+                .glassEffect(.regular, in: .rect(cornerRadius: 14))
         } else {
-            content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+            content.background(fill, in: RoundedRectangle(cornerRadius: 14))
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
         }
     }
 }
