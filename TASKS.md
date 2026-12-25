@@ -1,6 +1,8 @@
 ## Tasks
+- [ ] [you] Merge PRs 183 to 188 in order, as merge commits
 - [ ] [you] Try live reload from an Xcode opened by InjectionNext
 - [ ] Retake the App Review recording for the card
+- [ ] [you] Read WDFW's shrimp blog post: does it say boats only
 - [ ] [you] Hand-test whether a pin's 44pt tap area works on the phone
 - [ ] Puget Sound river reports: repeat the sourcing pass (spec 2026-10-26-puget-river-reports) when new shop or guide reports appear; a river is added only with a report at most 21 days old (Skagit added 2026-10-26 on the Confluence Fly Shop's Oct 10 report; replace it when a fresher one appears). First pass: docs/research/2026-10-26-puget-river-reports.md. Last pass 2026-12-23 (docs/research/2026-12-23-river-reports.md): next, on or about Jan 1, drop or mark release-only the Lower Columbia coho rating.
 - [ ] River rules: re-read before Mar 15, 2027 (Wind and Drano winter rows end); add the Apr 1 rules
@@ -13,6 +15,12 @@
 
 ### 2026-12-24 — cleared from Tasks
 
+- [x] Publish the pier and river rows to the web map after Daniel tests -- version 68
+- [x] [you] Test the four app changes on the simulator -- 2026-12-24, looks good
+- [x] Retake the App Store pictures with the new colours
+- [x] Keep a tapped spot's name off the marine area tag
+- [x] Explain the pin colour on the card; clearer dots and badges
+- [x] Leave boat-only fish off piers and shore spots -- halibut in Areas 6, 7 and 9
 - [x] Publish the new marine colours to the web map (after Daniel's OK) -- version 67
 - [x] Map colours: most areas read Fair; decide on PR 47's scoring plan -- stricter scale, marine areas only
 - [x] Update the spotlight mockup canvas to the 2026-12-13 decisions -- dropped (Daniel)
@@ -286,8 +294,8 @@
 
 <!-- resume-footer -->
 ---
-Plan approved 2026-12-23 03:20.
-Plan file: docs/superpowers/plans/confirm-sorted-unicorn-of-8b31172a-96a5-467e-ad6e-30e76101674c.md
+Plan approved 2026-12-24 18:05.
+Plan file: docs/superpowers/plans/serialized-nibbling-hearth-of-f6fe9990-5d25-4138-85c9-537439d834ae.md
 
 Sessions start in "auto" mode (permissions.defaultMode in
 ~/.claude/settings.json). Bypass is reachable in the Shift+Tab cycle only
@@ -296,7 +304,7 @@ when launched via `cb` (--allow-dangerously-skip-permissions); `yolo`
 
 Only if Claude Code actually closed:
 
-    claude --resume 8b31172a-96a5-467e-ad6e-30e76101674c
+    claude --resume f6fe9990-5d25-4138-85c9-537439d834ae
 
 (`-c` resumes the most recent session; bare `--resume` opens a searchable picker.)
 <!-- /resume-footer -->
