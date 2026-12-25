@@ -95,7 +95,9 @@ struct DirectionsButton: View {
     var body: some View {
         if let url = Self.url(name: name, coordinate: coordinate) {
             Link(destination: url) {
+                // The fill is pale in dark, where white words measured under 2:1.
                 Label("Directions in Maps", systemImage: "car.fill")
+                    .foregroundStyle(Color(.systemBackground))
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)

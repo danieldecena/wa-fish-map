@@ -24,23 +24,11 @@ struct DaylightView: View {
 
     var body: some View {
         if let solar = SolarTimes.compute(on: planDate, at: coordinate, calendar: Self.calendar) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Daylight").font(.headline)
-                    .accessibilityIdentifier("daylightHeading")
-                row("Sunrise", "sunrise", solar.sunrise)
-                row("Sunset", "sunset", solar.sunset)
-            }
+            ConditionFigures(figures: [
+                ConditionFigure(label: "Sunrise", symbol: "sunrise", value: Self.time.string(from: solar.sunrise)),
+                ConditionFigure(label: "Sunset", symbol: "sunset", value: Self.time.string(from: solar.sunset)),
+            ])
+            .accessibilityIdentifier("daylight")
         }
-    }
-
-    private func row(_ label: String, _ symbol: String, _ time: Date) -> some View {
-        HStack {
-            Label(label, systemImage: symbol)
-                .font(.subheadline)
-            Spacer()
-            Text(Self.time.string(from: time))
-                .font(.subheadline.monospacedDigit())
-        }
-        .foregroundStyle(DS.Ink.fineprint)
     }
 }

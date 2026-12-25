@@ -67,7 +67,7 @@ struct SelectionCard: View {
             turn(drag.translation.width < 0 ? 1 : -1, from: current, count: pages.count)
         })
         .tint(DS.Ink.link)
-        .modifier(GlassCard())
+        .modifier(GlassCard(fill: DS.Surface.card))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("selectionCard")
     }
@@ -239,13 +239,14 @@ struct SelectionCard: View {
                 DirectionsButton(name: name, coordinate: coordinate)
                     .accessibilityIdentifier("directionsButton")
             }
-        case .directions:
-            Text("Directions").font(.headline)
-            Text(data.site?.directions ?? "").font(.caption).foregroundStyle(DS.Ink.fineprint)
+            // Under the button: WDFW's directions can run long, and the button
+            // must stay in view.
+            if let words = data.site?.directions, !words.isEmpty {
+                Text(words).font(.caption).foregroundStyle(DS.Ink.fineprint)
+                    .accessibilityIdentifier("writtenDirections")
+            }
         case .lakeFacts:
             if let lake = data.lake { LakeFactsSection(lake: lake) }
-        case .daylight:
-            if let coordinate = data.coordinate { DaylightView(coordinate: coordinate, planDate: planDate) }
         case .tides:
             if let coordinate = data.coordinate {
                 TidePredictionsView(coordinate: coordinate, planDate: planDate, isMarine: data.isMarine)
@@ -255,9 +256,11 @@ struct SelectionCard: View {
                 BuoyConditionsView(coordinate: coordinate, isMarine: data.isMarine)
             }
         case .weather:
-            if let coordinate = data.coordinate { PlanWeatherView(coordinate: coordinate, planDate: planDate) }
-        case .key:
-            key
+            // Weather first: its Apple mark has to stay in view (5.2.5).
+            if let coordinate = data.coordinate {
+                PlanWeatherView(coordinate: coordinate, planDate: planDate)
+                DaylightView(coordinate: coordinate, planDate: planDate).padding(.top, 4)
+            }
         case .rules:
             rules
         }
@@ -352,15 +355,9 @@ struct SelectionCard: View {
             Text(disclaimer).font(.caption).foregroundStyle(DS.Ink.fineprint)
                 .accessibilityIdentifier("guidanceDisclaimer")
         }
-        Text("Not for navigation or safety decisions.").font(.caption).foregroundStyle(DS.Ink.fineprint)
-        if let updated = guide?.updated {
-            Text("Guidance updated \(updated)").font(.caption2).foregroundStyle(DS.Ink.fineprint)
-        }
-    }
-
-    /// Its own page so the rules page fits without scrolling.
-    @ViewBuilder private var key: some View {
-        Text("Colour key").font(.headline)
+        Text(["Not for navigation or safety decisions.", guide.map { "Updated \($0.updated)." }]
+            .compactMap { $0 }.joined(separator: " "))
+            .font(.caption2).foregroundStyle(DS.Ink.fineprint)
         RatingLegend()
     }
 }

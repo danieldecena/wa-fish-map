@@ -145,7 +145,7 @@
 
 ## Next Up
 
-- Merge PRs 183 to 188 in that order with "Create a merge commit" (they are stacked; a squash makes the next one conflict). Daniel tested the app on 2026-12-24: looks good.
+- Next app version: PRs 182 to 188 are on `main` and tested on the simulator; no TestFlight build has them yet.
 - Spotlight card: new App Store pictures are ready for the next version; the review recording is not. 1.1 in App Review has the old card.
 - River rules: next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
 
@@ -153,6 +153,14 @@ Everything else open lives in `TASKS.md`; run `~/bin/tasks-box.sh` for the
 current counts rather than trusting a number written here.
 
 ## Decision log
+
+### 2026-12-24 (card design: fewer pages, solid background, key in the popover)
+- Decided (Daniel), after a photographed review of every screen: fewer card pages, a calmer card background, and the colour key in the (i) popover. Not chosen: showing the plan date in the top bar, and the rating word with best months on out-of-season cards.
+- Pages: sunrise and sunset join the weather page, written directions go under the Directions button, the colour key goes to the foot of Rules. A lake launch has 5 pages, was 9. Wind, rain and air sit side by side so the Apple Weather mark stays in view (5.2.5).
+- Background: `DS.Surface.card`, the grouped background at 88% over the glass. Bare glass went green over land.
+- Also: the popover's first line was cut short; the Directions button's words are dark on its pale dark-mode fill.
+- Checks: the full test plan except the two probes; photographed light, dark and at extra-extra-extra-large text. Not checked: a real phone, a small phone, accessibility text sizes.
+- TestFlight 1.1 (5) is in the Internal group, from before this change. The App Store pictures show the old card background and need retaking.
 
 ### 2026-12-24 (card explains its colour, labels clear the area tag, new store pictures)
 - Card: one line under "What's biting" when the pin's colour differs from the best fish listed ("Good overall. The colour weighs the best three fish here."; lakes "averages"). Not shown with a species filter, on closed piers or on rivers.
