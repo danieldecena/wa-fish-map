@@ -1,6 +1,5 @@
 ## Tasks
 - [ ] Retake the App Store pictures for the solid card
-- [ ] [you] Merge PRs 183 to 188 in order, as merge commits
 - [ ] [you] Try live reload from an Xcode opened by InjectionNext
 - [ ] Retake the App Review recording for the card
 - [ ] [you] Read WDFW's shrimp blog post: does it say boats only
@@ -16,6 +15,7 @@
 
 ### 2026-12-24 — cleared from Tasks
 
+- [x] Merge PRs 183 to 188 in order, as merge commits -- af3c751
 - [x] Publish the pier and river rows to the web map after Daniel tests -- version 68
 - [x] [you] Test the four app changes on the simulator -- 2026-12-24, looks good
 - [x] Retake the App Store pictures with the new colours
