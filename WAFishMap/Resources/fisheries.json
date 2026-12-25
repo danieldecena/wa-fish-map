@@ -1,5 +1,5 @@
 {
-  "updated": "2026-10-18",
+  "updated": "2026-12-24",
   "disclaimer": "Seasonal guidance only — NOT official regulations. Runs, open seasons, areas, and limits change year to year and can close with little notice. Statewide first-pass data; inland areas without an entry show a neutral rating. Bait/gear are general suggestions. Always confirm current rules in the WDFW Fish Washington app before you fish.",
   "wdfwURL": "https://wdfw.wa.gov/fishing/regulations",
   "seasonRisk": [
@@ -601,6 +601,7 @@
         },
         {
           "species": "Halibut",
+          "boatOnly": true,
           "bestMonths": [
             5,
             6
@@ -1276,6 +1277,7 @@
         },
         {
           "species": "Halibut",
+          "boatOnly": true,
           "bestMonths": [
             5,
             6
@@ -1381,6 +1383,7 @@
         },
         {
           "species": "Halibut",
+          "boatOnly": true,
           "bestMonths": [
             5,
             6

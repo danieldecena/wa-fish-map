@@ -35,6 +35,40 @@ struct FishingMapModelTests {
         #expect(model.guide?.area(named: "7")?.rating(inMonth: 8, species: "Pink Salmon") == .poor)
     }
 
+    /// Halibut is a boat fishery (docs/research/2026-12-24-boat-only-species.md),
+    /// so a pier or a spot with no launch does not claim it; a launch does.
+    @Test @MainActor func boatOnlyFishAreLeftOffPiersAndShoreSpots() throws {
+        let model = FishingMapModel()
+        try model.loadFromBundle(bundle: .main)
+        model.setPlanYear(2026)
+        let point = LonLat(longitude: -122.5, latitude: 47.9)
+        model.marineAreas = [MarineArea(areaName: "9", areaTitle: "Admiralty Inlet", wac: "", coordinates: [
+            LonLat(longitude: -122.6, latitude: 47.8), LonLat(longitude: -122.4, latitude: 47.8),
+            LonLat(longitude: -122.4, latitude: 48.0), LonLat(longitude: -122.6, latitude: 48.0),
+            LonLat(longitude: -122.6, latitude: 47.8),
+        ])]
+        func site(_ name: String, launch: Bool) -> AccessSite {
+            AccessSite(facilityName: name, countyName: "Kitsap", hasLaunch: launch, launchSurface: .concrete,
+                       hasRestrooms: false, directions: "", coordinate: point)
+        }
+        let ramp = site("Ramp", launch: true), beach = site("Beach", launch: false)
+        let pier = FishingPier(name: "Pier", countyName: "Kitsap", websiteURL: "", coordinate: point)
+        model.accessSites = [ramp, beach]
+        model.piers = [pier]
+        model.indexSitesToAreas()
+        model.indexPiersToAreas()
+
+        let area = try #require(model.guide?.area(named: "9"))
+        #expect(area.species.contains { $0.species == "Halibut" })
+        #expect(model.fishery(for: ramp) == area)
+        #expect(model.fishery(for: pier)?.species.map(\.species) == area.species.map(\.species).filter { $0 != "Halibut" })
+        #expect(model.fishery(for: beach) == model.fishery(for: pier))
+        // Not listed is neutral, never Slow.
+        #expect(model.rating(for: ramp, month: 5, species: "Halibut") == .fair)
+        #expect(model.rating(for: pier, month: 5, species: "Halibut") == nil)
+        #expect(model.rating(for: beach, month: 5, species: "Halibut") == nil)
+    }
+
     /// One gauge, two rivers with its name: only the run the gauge sits on is
     /// coloured, and colours are keyed by feature id, not name.
     @Test @MainActor func aSplitRiverColoursOnlyTheRunItsGaugeSitsOn() {

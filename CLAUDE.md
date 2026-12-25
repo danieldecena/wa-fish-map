@@ -50,6 +50,8 @@ Editing rules:
   coho notes for the shape) before it lands.
 - New fishing facts found in conversation go **into this file** in its existing
   format — never into a new, separate database.
+- `"boatOnly": true` on a marine row leaves it off piers and spots with no
+  launch (`AreaFishery.fromShore`). It needs a WDFW source like any other fact.
 - Changing `fisheries.json` also changes the web page's Typical season mode:
   rerun `scripts/build_typical_sites.py` and the Node tests (see "Web pages"
   below), or `test/typical.test.js` fails on the stale snapshot.
