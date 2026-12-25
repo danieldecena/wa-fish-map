@@ -75,6 +75,27 @@ struct TooltipPlacementTests {
         #expect(placement.coveredDimmed == 1 && placement.coveredLit == 0)
     }
 
+    @Test func itMovesOffAnAreaTagWhenAnotherPlaceIsClear() {
+        let tag = PinObstacle(rect: CGRect(x: 180, y: 535, width: 40, height: 18), isLit: false, isAreaTag: true)
+        let placement = place(pin(200, 600), [tag])
+        #expect(!placement.frame.intersects(tag.rect))
+        #expect(placement.coveredLit == 0 && placement.coveredDimmed == 0)
+    }
+
+    @Test func itCoversTwoAreaTagsBeforeOnePin() {
+        // A dimmed pin in every position above, lit pins beside, two tags below.
+        let tags = [100, 260].map {
+            PinObstacle(rect: CGRect(x: $0, y: 640, width: 60, height: 18), isLit: false, isAreaTag: true)
+        }
+        let placement = place(pin(200, 600), tags + [
+            block(CGRect(x: 0, y: 517, width: 400, height: 60), lit: false),
+            block(CGRect(x: 0, y: 578, width: 184, height: 44)),
+            block(CGRect(x: 216, y: 578, width: 184, height: 44)),
+        ])
+        #expect(placement.side == .below)
+        #expect(placement.coveredDimmed == 0, "a tag is not counted as a pin")
+    }
+
     @Test func theSameInputAlwaysGivesTheSamePlace() {
         let obstacles = [block(CGRect(x: 190, y: 540, width: 30, height: 30))]
         #expect(place(pin(200, 600), obstacles) == place(pin(200, 600), obstacles))

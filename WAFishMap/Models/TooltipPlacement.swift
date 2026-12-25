@@ -1,9 +1,12 @@
 import CoreGraphics
 
-/// Every other visible pin and cluster, as the screen rectangle it draws in.
+/// Every other visible pin, cluster and marine-area tag, as the screen
+/// rectangle it draws in.
 struct PinObstacle: Equatable {
     let rect: CGRect
     let isLit: Bool
+    /// An "MA 9" tag. Covering one is better than covering any pin.
+    var isAreaTag = false
 }
 
 struct TooltipPlacement: Equatable {
@@ -34,18 +37,19 @@ enum TooltipPlacer {
             screen.contains(frame) && !frame.intersects(pin) && !(dockedCard.map(frame.intersects) ?? false)
         }
         let placed = (allowed.isEmpty ? Array(candidates.prefix(1)) : allowed).map { side, frame in
-            let covered = obstacles.filter { $0.rect.intersects(frame) }
+            let hit = obstacles.filter { $0.rect.intersects(frame) }
+            let covered = hit.filter { !$0.isAreaTag }
             let lit = covered.filter(\.isLit).count
-            return TooltipPlacement(frame: frame, side: side,
+            let placement = TooltipPlacement(frame: frame, side: side,
                                     pointerX: min(max(pin.midX - frame.minX, pointerMargin),
                                                   frame.width - pointerMargin),
                                     coveredLit: lit, coveredDimmed: covered.count - lit)
+            return (placement: placement, rank: (covered.count, lit, hit.count - covered.count))
         }
-        // Fewest pins, then fewest lit ones; `min` keeps the earliest of equals,
-        // which is the nearest. There is always at least one candidate.
-        return placed.min {
-            ($0.coveredLit + $0.coveredDimmed, $0.coveredLit) < ($1.coveredLit + $1.coveredDimmed, $1.coveredLit)
-        }!
+        // Fewest pins, then fewest lit ones, then fewest area tags; `min` keeps
+        // the earliest of equals, which is the nearest. There is always at least
+        // one candidate.
+        return placed.min { $0.rank < $1.rank }!.placement
     }
 
     private static let step: CGFloat = 12

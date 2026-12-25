@@ -502,11 +502,14 @@ struct FishingMapRepresentable: UIViewRepresentable {
                 case let cluster as MKClusterAnnotation:
                     let members = cluster.memberAnnotations.compactMap { ($0 as? SiteAnnotation)?.id }
                     lit = spotlight.isLit(clusterMemberIDs: members)
+                case is AreaLabelAnnotation:
+                    lit = false
                 default:
                     return nil
                 }
                 guard let view = mapView.view(for: annotation) else { return nil }
-                return PinObstacle(rect: view.convert(view.bounds, to: mapView), isLit: lit)
+                return PinObstacle(rect: view.convert(view.bounds, to: mapView), isLit: lit,
+                                   isAreaTag: annotation is AreaLabelAnnotation)
             }
             // A set has no order, and an unstable one would report a change every time.
             return SpotlightViewport(pin: pickedMarker.offsetBy(dx: point.x, dy: point.y),
