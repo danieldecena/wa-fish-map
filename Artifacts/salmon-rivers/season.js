@@ -77,9 +77,19 @@
     return has(sp.riskMonths, month) ? Math.min(base, FAIR) : base;
   }
 
-  /* AreaFishery.breadthRating: the rounded mean of the best three species. */
+  function topThree(rows, month) {
+    return rows.map(function (s) { return speciesRating(s, month); }).sort(function (a, b) { return b - a; }).slice(0, 3);
+  }
+
+  /* AreaFishery.breadthRating in a marine area: a weighted score led by the best species. Prime is a peak with a good species behind it. */
+  function marineRating(rows, month) {
+    var score = topThree(rows, month).reduce(function (sum, r, i) { return sum + r * [1, 0.5, 0.25][i]; }, 0);
+    return score >= 4 ? EXCELLENT : score >= 2.75 ? GOOD : score >= 1.5 ? FAIR : POOR;
+  }
+
+  /* AreaFishery.breadthRating in freshwater: the rounded mean of the best three species. */
   function breadthRating(rows, month) {
-    var top = rows.map(function (s) { return speciesRating(s, month); }).sort(function (a, b) { return b - a; }).slice(0, 3);
+    var top = topThree(rows, month);
     if (!top.length) return POOR;
     var mean = top.reduce(function (a, b) { return a + b; }, 0) / top.length;
     /* Swift's .rounded() is half away from zero; the values are non-negative. */
@@ -87,8 +97,8 @@
   }
 
   /* AreaFishery.rating(inMonth:species:): null species is All; a named species is an exact match, or null when the area does not list it. */
-  function areaRating(rows, month, name) {
-    if (name === null || name === undefined) return breadthRating(rows, month);
+  function areaRating(rows, month, name, marine) {
+    if (name === null || name === undefined) return marine ? marineRating(rows, month) : breadthRating(rows, month);
     for (var i = 0; i < rows.length; i++) if (rows[i].species === name) return speciesRating(rows[i], month);
     return null;
   }
@@ -131,7 +141,7 @@
   /* The colour token and the closure flag for a site: the page's pin colour. */
   function siteView(prep, site, month, species) {
     var g = guideOf(prep, site);
-    var r = g ? areaRating(g.rows, month, species) : null;
+    var r = g ? areaRating(g.rows, month, species, g.kind === 'marine') : null;
     if (r === null) return { r: 'unrated', rating: null, closure: false };
     return { r: TOKEN[r], rating: r, closure: closurePlausible(g.rows, month, species) };
   }
@@ -179,7 +189,7 @@
   return {
     POOR: POOR, FAIR: FAIR, GOOD: GOOD, EXCELLENT: EXCELLENT, TOKEN: TOKEN, LABEL: LABEL, SHORT: SHORT, SAME_SHARE: SAME_SHARE, SAME_MIN: SAME_MIN, agreement: agreement, mostlySame: mostlySame, RANK: RANK, MONTHS: MONTHS, KIND_LABEL: KIND_LABEL,
     circularMonthDistance: circularMonthDistance, riskMatches: riskMatches, resolveRisk: resolveRisk, offYear: offYear, stamp: stamp,
-    speciesRating: speciesRating, breadthRating: breadthRating, areaRating: areaRating, closurePlausible: closurePlausible,
+    speciesRating: speciesRating, breadthRating: breadthRating, marineRating: marineRating, areaRating: areaRating, closurePlausible: closurePlausible,
     inSeason: inSeason, prepare: prepare, siteView: siteView, siteRows: siteRows, monthsText: monthsText
   };
 });

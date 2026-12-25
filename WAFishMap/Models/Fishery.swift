@@ -156,14 +156,26 @@ struct AreaFishery: Decodable, Equatable, Sendable {
         return breadthRating(inMonth: month)
     }
 
-    /// The All-species map colour: the rounded mean of the best three species.
-    /// The single best species is not enough — in September every marine area
-    /// has one species at peak, so a max painted the whole map red. A spot that
-    /// lists fewer than three species averages what it has, so a one-species
-    /// kokanee lake at peak still reads Prime.
+    /// The All-species map colour, from the best three species. The single best
+    /// species is not enough — in September every marine area has one species at
+    /// peak, so a max painted the whole map red.
+    ///
+    /// Marine areas list 4 to 8 species, and their rounded mean read Fair in
+    /// over half of all area-months, so they use a weighted score instead
+    /// (Daniel, 2026-12-24). Prime is a peak with a good species behind it; Good
+    /// is a peak alone or two good species; Fair is one good species or two on
+    /// the shoulder.
+    ///
+    /// Freshwater keeps the rounded mean: many lakes list one to three species,
+    /// and the marine score would turn most of them Prime in September. A lake
+    /// averages what it has, so a one-species kokanee lake at peak reads Prime.
     func breadthRating(inMonth month: Int) -> FishingRating {
         let top = species.map { $0.rating(inMonth: month).rawValue }.sorted(by: >).prefix(3)
         guard !top.isEmpty else { return .poor }
+        if areaName != "freshwater" {
+            let score = zip(top, [1, 0.5, 0.25]).reduce(0) { $0 + Double($1.0) * $1.1 }
+            return score >= 4 ? .excellent : score >= 2.75 ? .good : score >= 1.5 ? .fair : .poor
+        }
         let mean = Double(top.reduce(0, +)) / Double(top.count)
         return FishingRating(rawValue: Int(mean.rounded())) ?? .poor
     }
