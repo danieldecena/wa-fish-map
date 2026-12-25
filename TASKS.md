@@ -1,9 +1,8 @@
 ## Tasks
-- [ ] [you] Test the four app changes on the simulator
+- [ ] [you] Merge PRs 183 to 188 in order, as merge commits
 - [ ] [you] Try live reload from an Xcode opened by InjectionNext
 - [ ] Retake the App Review recording for the card
 - [ ] [you] Read WDFW's shrimp blog post: does it say boats only
-- [ ] Publish the pier and river rows to the web map after Daniel tests
 - [ ] [you] Hand-test whether a pin's 44pt tap area works on the phone
 - [ ] Puget Sound river reports: repeat the sourcing pass (spec 2026-10-26-puget-river-reports) when new shop or guide reports appear; a river is added only with a report at most 21 days old (Skagit added 2026-10-26 on the Confluence Fly Shop's Oct 10 report; replace it when a fresher one appears). First pass: docs/research/2026-10-26-puget-river-reports.md. Last pass 2026-12-23 (docs/research/2026-12-23-river-reports.md): next, on or about Jan 1, drop or mark release-only the Lower Columbia coho rating.
 - [ ] River rules: re-read before Mar 15, 2027 (Wind and Drano winter rows end); add the Apr 1 rules
@@ -16,6 +15,8 @@
 
 ### 2026-12-24 — cleared from Tasks
 
+- [x] Publish the pier and river rows to the web map after Daniel tests -- version 68
+- [x] [you] Test the four app changes on the simulator -- 2026-12-24, looks good
 - [x] Retake the App Store pictures with the new colours
 - [x] Keep a tapped spot's name off the marine area tag
 - [x] Explain the pin colour on the card; clearer dots and badges

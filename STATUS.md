@@ -145,10 +145,9 @@
 
 ## Next Up
 
-- Four app topics wait on Daniel's test, one PR each, stacked on 184: `pier-species`, `card-clarity`, `area-tag-labels`, `store-pictures` (the last holds everything).
+- Merge PRs 183 to 188 in that order with "Create a merge commit" (they are stacked; a squash makes the next one conflict). Daniel tested the app on 2026-12-24: looks good.
 - Spotlight card: new App Store pictures are ready for the next version; the review recording is not. 1.1 in App Review has the old card.
 - River rules: next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
-- Merge PR 183 (it already contains 182), then the marine colour scale PR stacked on it. The new colours are live on the web map (version 67) but not on `main`.
 
 Everything else open lives in `TASKS.md`; run `~/bin/tasks-box.sh` for the
 current counts rather than trusting a number written here.
@@ -168,7 +167,7 @@ current counts rather than trusting a number written here.
 - Decided: a `boatOnly` flag on a species row; piers and spots with no launch leave those rows out. Set on halibut in Areas 6, 7 and 9 (16 sites). Areas and launches keep it. Sources: `docs/research/2026-12-24-boat-only-species.md`.
 - Not done: spot shrimp, because no WDFW page read says it is boat-only.
 - Found: `build_typical_sites.py` had refused to run since the Skagit and Puyallup rows were added on 2026-10-18, so the web map never got them. It now matches rivers the way the app does; 14 river ramps gain the row.
-- Checks: 477 app unit tests, UI tests except the two probes, 270 web tests, the page check. Web map not republished.
+- Checks: 477 app unit tests, UI tests except the two probes, 270 web tests, the page check. Published to the web map as version 68 after Daniel's test.
 
 ### 2026-12-24 (stricter colour scale for marine areas)
 - Decided (Daniel): the All-species colour of a marine area is best + 0.5 x second + 0.25 x third; Prime at 4 (a peak plus a good species), Good at 2.75, Fair at 1.5. PR 47 had Prime at 3.75, which painted 8 of 16 areas red in September.
