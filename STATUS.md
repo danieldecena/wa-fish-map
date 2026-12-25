@@ -145,7 +145,8 @@
 
 ## Next Up
 
-- Spotlight card: retake the App Store screenshots and review recording for the next version; 1.1 in App Review has the old card.
+- Four app topics wait on Daniel's test, one PR each, stacked on 184: `pier-species`, `card-clarity`, `area-tag-labels`, `store-pictures` (the last holds everything).
+- Spotlight card: new App Store pictures are ready for the next version; the review recording is not. 1.1 in App Review has the old card.
 - River rules: next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
 - Merge PR 183 (it already contains 182), then the marine colour scale PR stacked on it. The new colours are live on the web map (version 67) but not on `main`.
 
@@ -153,6 +154,21 @@ Everything else open lives in `TASKS.md`; run `~/bin/tasks-box.sh` for the
 current counts rather than trusting a number written here.
 
 ## Decision log
+
+### 2026-12-24 (card explains its colour, labels clear the area tag, new store pictures)
+- Card: one line under "What's biting" when the pin's colour differs from the best fish listed ("Good overall. The colour weighs the best three fish here."; lakes "averages"). Not shown with a species filter, on closed piers or on rivers.
+- Card: page dots clear 3:1, and the current one is larger and in the link colour. `.primary` drew fainter than the others on the glass, seen only in a screenshot. At the largest text sizes the gap above a badge is wider than the one below it.
+- Map: a tapped spot's label now avoids "MA n" tags, but still covers a tag before any pin.
+- Store: six new 6.5 inch frames in `docs/app-store/screenshots/asc-6.5/`, for the next version. Not uploaded.
+- Checks: 482 app unit tests; UI tests except the two probes; card photographed light, dark and at the largest text; label photographed before and after. Not checked: a real phone. Daniel tests all four topics together.
+- Gotcha: git signing failed all evening because 1Password's approval went unanswered. Daniel chose to wait and saved at the Mac, not to turn signing off.
+
+### 2026-12-24 (halibut left off piers and shore spots)
+- Plan: `docs/superpowers/plans/serialized-nibbling-hearth-of-f6fe9990-5d25-4138-85c9-537439d834ae.md`. Daniel tests once, after all four topics.
+- Decided: a `boatOnly` flag on a species row; piers and spots with no launch leave those rows out. Set on halibut in Areas 6, 7 and 9 (16 sites). Areas and launches keep it. Sources: `docs/research/2026-12-24-boat-only-species.md`.
+- Not done: spot shrimp, because no WDFW page read says it is boat-only.
+- Found: `build_typical_sites.py` had refused to run since the Skagit and Puyallup rows were added on 2026-10-18, so the web map never got them. It now matches rivers the way the app does; 14 river ramps gain the row.
+- Checks: 477 app unit tests, UI tests except the two probes, 270 web tests, the page check. Web map not republished.
 
 ### 2026-12-24 (stricter colour scale for marine areas)
 - Decided (Daniel): the All-species colour of a marine area is best + 0.5 x second + 0.25 x third; Prime at 4 (a peak plus a good species), Good at 2.75, Fair at 1.5. PR 47 had Prime at 3.75, which painted 8 of 16 areas red in September.
