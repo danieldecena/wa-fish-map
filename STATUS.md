@@ -154,6 +154,10 @@ current counts rather than trusting a number written here.
 
 ## Decision log
 
+### 2026-12-24 (Kingston Public Pier is in Area 10)
+- Checked: the app's match is right, no change needed. In WDFW's live layer the pier is inside Area 10 and 2.3 km from Area 9, in both the full-detail and the app's simplified shapes. WAC 220-311-010 puts the line at Apple Cove Point-Edwards Point, north of Kingston.
+- The spec's "sits on Area 9's edge" was wrong and is corrected. Creel samples there list Areas 9 and 8-2 as well, taken to mean where the anglers had fished.
+
 ### 2026-12-23 (water focus for lakes, web map)
 - Built on branch `lake-water-focus`, published the same day at Daniel's word (map version 65), before merge: 190 of the 191 lakes with a launch, shore site or pier now focus like marine areas do (198 sites). The one left out is a 0.2 acre hatchery creek in Grant County.
 - Decided (mine): only lakes with a site on the map get outlines, not all 653; a small lake stays small because the camera stops at the map's closest zoom.
