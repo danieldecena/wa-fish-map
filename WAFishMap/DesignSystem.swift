@@ -139,6 +139,13 @@ enum DS {
             return UIColor(red: white, green: white, blue: white, alpha: 0.8)
         })
 
+        /// The page dots that are not the current one. Tertiary was too faint to
+        /// count; this clears the 3:1 a graphic needs and stays lighter than text.
+        static let pageDot = Color(uiColor: UIColor { traits in
+            let white: CGFloat = traits.userInterfaceStyle == .dark ? 1 : 0
+            return UIColor(red: white, green: white, blue: white, alpha: 0.55)
+        })
+
         /// Links and buttons on the card: the accent's hue, darker in light and
         /// lighter in dark. The accent itself measured 3.2 to 4.3:1 on the glass.
         static let link = Color(uiColor: UIColor { traits in

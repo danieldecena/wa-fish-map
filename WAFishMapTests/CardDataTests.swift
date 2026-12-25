@@ -62,6 +62,48 @@ struct CardDataTests {
         #expect(data.species.count == (model.guide?.freshwater?.byWaterbody?[river.name]?.count ?? 0))
     }
 
+    /// June: one fish at its peak. May: the same fish on its shoulder.
+    /// September: two good fish, and the card agrees with the pin.
+    private func noteModel() throws -> FishingMapModel {
+        let model = try model()
+        let rows = [
+            SpeciesSeason(species: "A", bestMonths: [6]),
+            SpeciesSeason(species: "B", bestMonths: [1], goodMonths: [9]),
+            SpeciesSeason(species: "C", bestMonths: [1], goodMonths: [9]),
+        ]
+        model.guide = FisheryGuide(updated: "", disclaimer: "", wdfwURL: "",
+                                   areas: [AreaFishery(areaName: "13", species: rows)],
+                                   freshwater: FreshwaterGuide(species: rows), seasonRisk: [])
+        return model
+    }
+
+    private func note(_ subject: CardSubject, _ model: FishingMapModel, month: Int,
+                      filter: String? = nil) throws -> String? {
+        let date = try #require(DateComponents(calendar: .current, year: 2026, month: month, day: 15).date)
+        return try #require(CardData.make(subject, members: [], model: model, planDate: date, filter: filter)).ratingNote
+    }
+
+    @Test func aCardSaysWhyItsPinDiffersFromItsBestFish() throws {
+        let model = try noteModel()
+        let pin = CardSubject.selection(.pin(try #require(model.accessSites.first).id))
+        #expect(try note(pin, model, month: 6) == "Good overall. The colour weighs the best three fish here.")
+        #expect(try note(pin, model, month: 5) == "Slow overall. The colour weighs the best three fish here.")
+        let lake = CardSubject.selection(.lake(try #require(model.lakes.first).id))
+        #expect(try note(lake, model, month: 6) == "Fair overall. The colour averages the best three fish here.")
+    }
+
+    @Test func theColourIsNotExplainedWhenThereIsNothingToExplain() throws {
+        let model = try noteModel()
+        let pin = CardSubject.selection(.pin(try #require(model.accessSites.first).id))
+        #expect(try note(pin, model, month: 9) == nil, "the pin and its best fish agree")
+        #expect(try note(pin, model, month: 3) == nil, "no fish is listed")
+        #expect(try note(pin, model, month: 6, filter: "A") == nil, "one species sets the colour")
+        let closed = try #require(model.piers.first { $0.isClosed })
+        #expect(try note(.selection(.pin(closed.id)), model, month: 6) == nil, "a closed pier is not rated")
+        let river = try #require(model.rivers.first)
+        #expect(try note(.selection(.river(river.id)), model, month: 6) == nil, "a river's colour is its flow")
+    }
+
     @Test func nothingIsShownForAnIdThatIsNotThere() throws {
         #expect(card(.selection(.area("nope")), try model()) == nil)
     }

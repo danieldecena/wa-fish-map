@@ -41,6 +41,16 @@ struct FineprintContrastTests {
         }
     }
 
+    /// The dots say how many pages a section has, so they need the 3:1 of a
+    /// graphic, not the 4.5:1 of text.
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func pageDotsClearTheGraphicFloor(style: UIUserInterfaceStyle) {
+        for surface in Self.surfaces {
+            let measured = Self.ratio(UIColor(DS.Ink.pageDot), on: surface.color, style)
+            #expect(measured >= 3, "A page dot is \(String(format: "%.2f", measured)):1 on \(surface.name).")
+        }
+    }
+
     /// The control. Tertiary is what the fine print used to be; if this
     /// passes the floor, the check above cannot tell old from new.
     @Test(arguments: [UIUserInterfaceStyle.light, .dark])

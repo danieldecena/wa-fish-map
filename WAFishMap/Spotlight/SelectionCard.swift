@@ -184,10 +184,11 @@ struct SelectionCard: View {
                     HStack(spacing: 6) {
                         ForEach(inSection, id: \.self) { dot in
                             Circle()
-                                .fill(dot == current ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                                // `.primary` turns fainter than the rest on the card's glass.
+                                .fill(dot == current ? DS.Ink.link : DS.Ink.pageDot)
                                 // One dot counts nothing; it stays for the spoken label.
                                 .opacity(inSection.count > 1 ? 1 : 0)
-                                .frame(width: 6, height: 6)
+                                .frame(width: dot == current ? 8 : 6, height: dot == current ? 8 : 6)
                         }
                     }
                 } else {
@@ -283,11 +284,19 @@ struct SelectionCard: View {
         if !names.isEmpty {
             Text("What's biting").font(.headline)
                 .accessibilityIdentifier("whatsBitingHeading")
+            if isFirst, let note = data.ratingNote {
+                Text(note).font(.caption).foregroundStyle(DS.Ink.fineprint)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ratingNote")
+            }
             ForEach(names, id: \.self) { name in
                 if let season = data.species.first(where: { $0.species == name }) {
                     badged(season.rating(inMonth: month)) {
                         Text(season.species).accessibilityIdentifier("speciesName")
                     }
+                    // A badge sits above its name here, so the gap over it has to
+                    // be clearly wider than the one under it.
+                    .padding(.top, isLargeText ? 12 : 0)
                     if season.riskMonths.contains(month) { verifyLabel }
                 }
             }
