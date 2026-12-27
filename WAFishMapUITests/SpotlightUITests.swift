@@ -81,6 +81,28 @@ final class SpotlightUITests: XCTestCase {
                       "Rules did not lead to the rules page. On screen: \(Self.labels(app))")
     }
 
+    /// The key is the last thing on Rules, so it shows whether the page fits.
+    func testTheColourKeyShowsOnRulesWithoutScrolling() {
+        let app = launch(select: "pin")
+        let shield = element(app, "wdfwShieldButton")
+        guard shield.waitForExistence(timeout: 120) else {
+            XCTFail("No card. On screen: \(Self.labels(app))")
+            return
+        }
+        shield.tap()
+        let key = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Map key:'")).firstMatch
+        XCTAssertTrue(key.waitForExistence(timeout: 10), "No colour key. On screen: \(Self.labels(app))")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "rules"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let pager = element(app, "cardNextButton")
+        print("RULES card \(element(app, "selectionCard").frame) key \(key.frame) pager \(pager.frame)")
+        XCTAssertLessThanOrEqual(key.frame.maxY, pager.frame.minY, "The key is below the fold.")
+    }
+
     func testDirectionsSitsWithTheSpotNotTheRules() {
         let app = launch(select: "pin")
         let spot = element(app, "cardSectionSpot")

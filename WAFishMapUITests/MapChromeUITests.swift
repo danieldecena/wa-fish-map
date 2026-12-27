@@ -5,9 +5,9 @@ import XCTest
 /// (design critique, 2026-10-14).
 @MainActor
 final class MapChromeUITests: XCTestCase {
-    private func launch() -> XCUIApplication {
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting"]
+        app.launchArguments = ["-uiTesting"] + extra
         app.launch()
         return app
     }
@@ -96,6 +96,49 @@ final class MapChromeUITests: XCTestCase {
 
     func testRiversToggleReportsItsState() {
         assertReportsState("riversToggle")
+    }
+
+    private func assertGuidancePopoverFits(textSize: String, file: StaticString = #filePath, line: UInt = #line) {
+        let app = launch(["-UIPreferredContentSizeCategoryName", textSize])
+        dismissSheet(app)
+        let info = element(app, "guidanceInfoButton")
+        guard info.waitForExistence(timeout: 30) else {
+            XCTFail("No (i) button. On screen: \(Self.labels(app))", file: file, line: line)
+            return
+        }
+        info.tap()
+        let key = element(app, "ratingKey")
+        XCTAssertTrue(key.waitForExistence(timeout: 10),
+                      "No colour key. On screen: \(Self.labels(app))", file: file, line: line)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "popover-\(textSize)"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        let screen = app.windows.firstMatch.frame
+        let link = element(app, "wdfwLink")
+        let popover = app.popovers.firstMatch
+        let bounds = popover.exists ? popover.frame : screen
+        print("POPOVER \(textSize) screen \(screen) popover \(popover.exists) \(bounds) key \(key.frame) link \(link.frame)")
+        XCTAssertTrue(key.frame.minX >= bounds.minX && key.frame.maxX <= bounds.maxX,
+                      "The key \(key.frame) runs past the popover \(bounds).", file: file, line: line)
+        for _ in 0..<6 where !bounds.contains(link.frame) {
+            app.swipeUp()
+        }
+        let end = XCTAttachment(screenshot: app.screenshot())
+        end.name = "popover-end-\(textSize)"
+        end.lifetime = .keepAlways
+        add(end)
+        XCTAssertTrue(link.isHittable && bounds.contains(link.frame),
+                      "The WDFW link \(link.frame) cannot be reached in \(bounds).", file: file, line: line)
+    }
+
+    func testTheGuidancePopoverFitsAtTheDefaultTextSize() {
+        assertGuidancePopoverFits(textSize: "UICTContentSizeCategoryL")
+    }
+
+    func testTheGuidancePopoverFitsAtTheLargestTextSize() {
+        assertGuidancePopoverFits(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
     }
 
     /// Heat is hidden app-wide by `MapLayers.heatEnabled`. The Rivers control is
