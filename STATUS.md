@@ -148,7 +148,7 @@
 
 ## Next Up
 
-- Next app version: PRs 182 to 190 are in TestFlight 1.1 (6), uploaded 2026-12-27 from bacb64e, internal group only. Not yet tried on a phone.
+- Next app version: PRs 182 to 190 are in TestFlight 1.1 (6), uploaded 2026-12-27 from bacb64e, internal and outside (insideout) groups. Not yet tried on a phone.
 - Spotlight card: new App Store pictures are ready for the next version; the review recording is not. 1.1 in App Review has the old card.
 - River rules: next re-read before Mar 15, 2027, when the Wind and Drano winter rows end; add the Apr 1 rules then.
 
