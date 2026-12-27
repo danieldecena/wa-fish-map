@@ -115,7 +115,6 @@ struct CardData {
         data.isMarine = model.isMarine(site)
         data.protectedArea = model.protectedAreaCheck(for: site)
         data.extras = data.protectedPages + [.access]
-            + (site.directions.isEmpty ? [] : [.directions])
             + (data.lake == nil ? [] : [.lakeFacts])
             + data.conditionPages
         return data
@@ -142,6 +141,6 @@ struct CardData {
     }
 
     private var conditionPages: [CardPage] {
-        [.daylight] + (isMarine ? [.tides, .buoy] : []) + [.weather]
+        (isMarine ? [.tides, .buoy] : []) + [.weather]
     }
 }

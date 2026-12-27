@@ -650,29 +650,42 @@ struct FishingMapView: View {
         .accessibilityHint("Opens guidance disclaimer and WDFW link")
         .accessibilityIdentifier("guidanceInfoButton")
         .popover(isPresented: $showDisclaimer, arrowEdge: .top) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Tap a launch for what's biting. Guidance only — verify seasons in the Fish Washington app.")
-                    .font(.caption)
-                // Was a permanent line in the header. It belongs where
-                // someone has asked for an explanation.
-                Label(timeOfDay.lightHint, systemImage: timeOfDay.symbol)
-                    .font(.caption)
-                    .foregroundStyle(timeOfDay.isPrimeLight ? .green : .secondary)
-                Text("Not for navigation or safety decisions.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if let urlString = model.guide?.wdfwURL, let url = URL(string: urlString) {
-                    Link(destination: url) {
-                        Label("Verify seasons & limits at WDFW", systemImage: "exclamationmark.shield")
-                            .font(.caption.weight(.semibold))
-                    }
-                    .accessibilityIdentifier("wdfwLink")
-                }
+            // Scrolls only when the text is too large for the screen.
+            ViewThatFits(in: .vertical) {
+                guidanceNote
+                ScrollView { guidanceNote }
+                    .scrollIndicatorsFlash(onAppear: true)
             }
-            .padding()
-            .frame(maxWidth: 280)
+            // Fixed, not a maximum: the popover takes its height from this width.
+            .frame(width: 280)
             .presentationCompactAdaptation(.popover)
         }
+    }
+
+    private var guidanceNote: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Tap a launch for what's biting. Guidance only — verify seasons in the Fish Washington app.")
+                .font(.caption)
+                .fixedSize(horizontal: false, vertical: true)
+            RatingLegend()
+                .accessibilityIdentifier("ratingKey")
+            // Was a permanent line in the header. It belongs where
+            // someone has asked for an explanation.
+            Label(timeOfDay.lightHint, systemImage: timeOfDay.symbol)
+                .font(.caption)
+                .foregroundStyle(timeOfDay.isPrimeLight ? .green : .secondary)
+            Text("Not for navigation or safety decisions.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if let urlString = model.guide?.wdfwURL, let url = URL(string: urlString) {
+                Link(destination: url) {
+                    Label("Verify seasons & limits at WDFW", systemImage: "exclamationmark.shield")
+                        .font(.caption.weight(.semibold))
+                }
+                .accessibilityIdentifier("wdfwLink")
+            }
+        }
+        .padding()
     }
 
     /// Under the top card, and only when there is something to say: the load
@@ -724,16 +737,22 @@ struct FishingMapView: View {
 /// Rounded on both size classes so the bars float over the map instead of
 /// spanning edge-to-edge on iPhone.
 struct GlassCard: ViewModifier {
+    /// Between the glass and the content, for a card that is read, not glanced at.
+    let fill: Color
     @Environment(\.colorSchemeContrast) private var contrast
+
+    init(fill: Color = .clear) { self.fill = fill }
 
     func body(content: Content) -> some View {
         // Increase Contrast: nothing of the map behind the words.
         if contrast == .increased {
             content.background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 14))
         } else if #available(iOS 26.0, *) {
-            content.glassEffect(.regular, in: .rect(cornerRadius: 14))
+            content.background(fill, in: .rect(cornerRadius: 14))
+                .glassEffect(.regular, in: .rect(cornerRadius: 14))
         } else {
-            content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+            content.background(fill, in: RoundedRectangle(cornerRadius: 14))
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
         }
     }
 }

@@ -109,6 +109,10 @@ enum DS {
         /// Floating chrome over the map — the legend and control bars.
         static let chromeRadius: CGFloat = 14
 
+        /// Laid under the spot card's text. Bare glass took the map's colour, so
+        /// the card went green over land and blue over water behind rust ink.
+        static let card = Color(.secondarySystemGroupedBackground).opacity(0.88)
+
         /// The "Before you go" advisory block on a detail sheet.
         ///
         /// Was a flat `.yellow` wash, which collided head-on with the ramp:

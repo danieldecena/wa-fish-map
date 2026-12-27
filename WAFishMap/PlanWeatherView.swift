@@ -40,24 +40,14 @@ struct PlanWeatherView: View {
 
     @ViewBuilder private var content: some View {
         if let weather {
-            HStack {
-                Label("Wind", systemImage: "wind").font(.subheadline)
-                Spacer()
-                Text("\(weather.windCompassPoint) \(Int(weather.windSpeedMph.rounded())) mph")
-                    .font(.subheadline.monospacedDigit())
-            }
-            HStack {
-                Label("Rain", systemImage: "cloud.rain").font(.subheadline)
-                Spacer()
-                Text("\(Int((weather.precipitationChance * 100).rounded()))%")
-                    .font(.subheadline.monospacedDigit())
-            }
-            HStack {
-                Label("Air", systemImage: "thermometer.medium").font(.subheadline)
-                Spacer()
-                Text("\(Int(weather.temperatureFahrenheit.rounded())) °F")
-                    .font(.subheadline.monospacedDigit())
-            }
+            ConditionFigures(figures: [
+                ConditionFigure(label: "Wind", symbol: "wind",
+                                value: "\(weather.windCompassPoint) \(Int(weather.windSpeedMph.rounded())) mph"),
+                ConditionFigure(label: "Rain", symbol: "cloud.rain",
+                                value: "\(Int((weather.precipitationChance * 100).rounded()))%"),
+                ConditionFigure(label: "Air", symbol: "thermometer.medium",
+                                value: "\(Int(weather.temperatureFahrenheit.rounded())) °F"),
+            ])
             Text("Forecast for \(Self.hourLabel.string(from: weather.hour)), not an observation.")
                 .font(.caption2)
                 .foregroundStyle(DS.Ink.fineprint)

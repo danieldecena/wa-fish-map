@@ -6,11 +6,11 @@ struct CardContentTests {
     @Test func pagesRunGlanceThenSpeciesThenExtrasThenRules() {
         let pages = CardPage.pages(species: ["Coho", "Chum"], rowsPerPage: 4, extras: [.tides, .weather])
         #expect(pages == [.glance(["Coho", "Chum"], isFirst: true), .species("Coho"), .species("Chum"),
-                          .tides, .weather, .key, .rules])
+                          .tides, .weather, .rules])
     }
 
     @Test func aCardWithNothingToSayStillHasItsGlanceAndRules() {
-        #expect(CardPage.pages(species: [], rowsPerPage: 4, extras: []) == [.glance([], isFirst: true), .key, .rules])
+        #expect(CardPage.pages(species: [], rowsPerPage: 4, extras: []) == [.glance([], isFirst: true), .rules])
     }
 
     @Test func aLongGlanceIsSplitAndNothingIsDropped() {
@@ -24,7 +24,7 @@ struct CardContentTests {
     @Test func eachSectionsPagesSitTogetherInTheSectionOrder() {
         let pages = CardPage.pages(
             species: ["Coho"], rowsPerPage: 3,
-            extras: [.protectedArea, .access, .directions, .lakeFacts, .daylight, .tides, .buoy, .weather])
+            extras: [.protectedArea, .access, .lakeFacts, .tides, .buoy, .weather])
         let runs = pages.map(\.section).reduce(into: [CardSection]()) { runs, section in
             if runs.last != section { runs.append(section) }
         }
