@@ -355,7 +355,7 @@ struct SelectionCard: View {
             Text(disclaimer).font(.caption).foregroundStyle(DS.Ink.fineprint)
                 .accessibilityIdentifier("guidanceDisclaimer")
         }
-        Text(["Not for navigation or safety decisions.", guide.map { "Updated \($0.updated)." }]
+        Text(["Not for navigation or safety decisions.", guide.map { "Guide from \($0.updated)." }]
             .compactMap { $0 }.joined(separator: " "))
             .font(.caption2).foregroundStyle(DS.Ink.fineprint)
         RatingLegend()

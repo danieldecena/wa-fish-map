@@ -142,6 +142,9 @@
 - The pin's 44pt tap area (`MarkerMetrics.hitRect`) is unproven:
   `MarkerEdgeTapUITests` passes with it refusing every touch, on the simulator
   and on the iPhone. Only a hand tap on the phone can say.
+- `MarkerEdgeTapUITests` fails on a fresh iPhone 17 simulator (iOS 27.3): taps
+  19pt left and right of the pin do not select it. Same failures in 3 of 3 runs
+  with and without the PR 190 review fixes (2026-12-27); cause not looked into.
 
 ## Next Up
 

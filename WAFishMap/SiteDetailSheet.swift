@@ -110,7 +110,7 @@ struct DirectionsButton: View {
 struct RatingLegend: View {
     @ObserveInjection var redraw
     var body: some View {
-        // One row where it fits; two on the narrow card.
+        // One row where it fits; two on the narrow card; a list at the largest text.
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
                 entries([.excellent, .good, .fair, .poor])
@@ -122,6 +122,10 @@ struct RatingLegend: View {
                     entries([.poor])
                     noData
                 }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                entries([.excellent, .good, .fair, .poor])
+                noData
             }
         }
         .accessibilityElement(children: .ignore)
